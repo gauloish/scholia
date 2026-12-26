@@ -217,6 +217,7 @@ async def test_question_citations_grounding_trigger_and_snapshot_preservation(
         {"cid": chunk_a_id},
     )
     await db_session.commit()
+    db_session.expire_all()
 
     refreshed = await db_session.scalar(
         select(QuestionCitation).where(QuestionCitation.id == citation_id)
