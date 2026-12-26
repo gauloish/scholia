@@ -22,8 +22,8 @@
   - **Critérios de granularidade atômica dentro de cada PR:**
     1. **Uma responsabilidade técnica por commit:** nunca misturar no mesmo commit responsabilidades independentes (ex.: scaffold de Backend + Frontend + Docker Compose; ou migration de banco + implementação de UI; ou refatoração estrutural + nova feature).
     2. **Testes junto da unidade testada:** cada commit funcional ou estrutural carrega os testes unitários/de integração que validam aquela unidade, mantendo todo commit intermediário da branch compilável, verde e seguro para `git bisect` e `git revert`.
-    3. **Independência da estratégia de merge:** a disciplina de commits atômicos dentro da branch é obrigatória mesmo quando a PR for integrada por *Squash and merge*, preservando revisão commit a commit no GitHub e compatibilidade total com *Rebase and merge*.
-  - **Estratégia de Merge no GitHub:** recomendado habilitar *Squash and merge* (com título da PR como commit final na `main` para changelog limpo) ou *Rebase and merge* quando a PR contiver múltiplos commits atômicos igualmente válidos.
+    3. **Preservação na `main` via Merge Commit:** como cada PR é integrada por *Create a merge commit*, todos os commits atômicos permanecem acessíveis no histórico real da `main`, garantindo rastreabilidade fina, `git bisect`, `git revert` cirúrgico e visão de fronteiras de PR via `git log --first-parent`.
+  - **Estratégia de Merge no GitHub:** padrão obrigatório **Create a merge commit** (`--no-ff`) para preservar integralmente a história atômica dos commits e o agrupamento por PR (evitar *Squash and merge*, que descarta a granularidade dos commits originais). Tanto o CI (`validate_commit_msg.py --allow-merge`) quanto o `release-please` operam nativamente com merge commits.
 - **Restrição Operacional para Agentes de IA:** proibição absoluta de executar `git push` (commits permanecem sempre locais para revisão humana).
 
 ### 1.2. Versionamento Automático SemVer / ZeroVer (`release-please`)
