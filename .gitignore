@@ -30,8 +30,8 @@ frontend/coverage/
 *.tsbuildinfo
 
 # Local runtime storage & logs
-data/
-storage/
+/data/
+/storage/
 *.log
 
 # OS & Editors
