@@ -19,6 +19,8 @@ RUN uv sync --locked --no-dev --no-install-project
 
 COPY src ./src
 COPY scripts ./scripts
+COPY alembic.ini ./alembic.ini
+COPY alembic ./alembic
 RUN uv sync --locked --no-dev --no-editable
 
 FROM base AS runtime
@@ -31,6 +33,8 @@ RUN groupadd --system scholia \
 COPY --from=builder --chown=scholia:scholia /app/.venv /app/.venv
 COPY --from=builder --chown=scholia:scholia /app/src /app/src
 COPY --from=builder --chown=scholia:scholia /app/scripts /app/scripts
+COPY --from=builder --chown=scholia:scholia /app/alembic.ini /app/alembic.ini
+COPY --from=builder --chown=scholia:scholia /app/alembic /app/alembic
 
 USER scholia
 

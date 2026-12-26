@@ -190,7 +190,11 @@ class QuestionCitation(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
 
     simulation_question_id: Mapped[UUID] = mapped_column(
         PG_UUID(as_uuid=True),
-        ForeignKey("simulation_questions.id", ondelete="CASCADE"),
+        ForeignKey(
+            "simulation_questions.id",
+            ondelete="CASCADE",
+            name="fk_question_citations_sim_question",
+        ),
         nullable=False,
         index=True,
     )
@@ -229,7 +233,11 @@ class SimulationAnswer(UUIDPrimaryKeyMixin, Base):
     )
     simulation_question_id: Mapped[UUID] = mapped_column(
         PG_UUID(as_uuid=True),
-        ForeignKey("simulation_questions.id", ondelete="CASCADE"),
+        ForeignKey(
+            "simulation_questions.id",
+            ondelete="CASCADE",
+            name="fk_simulation_answers_sim_question",
+        ),
         nullable=False,
     )
     selected_answer: Mapped[str | None] = mapped_column(String(16), nullable=True)

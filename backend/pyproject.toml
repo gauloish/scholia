@@ -69,6 +69,9 @@ asyncio_default_fixture_loop_scope = "function"
 pythonpath = ["."]
 testpaths = ["tests"]
 addopts = "--strict-markers"
+markers = [
+    "integration: tests requiring a live PostgreSQL 17 instance (run automatically in CI)",
+]
 
 [tool.coverage.run]
 source = ["scholia"]
