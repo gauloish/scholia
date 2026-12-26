@@ -162,11 +162,20 @@ async def test_question_citations_grounding_trigger_and_snapshot_preservation(
     db_session.add(question_a)
     await db_session.commit()
 
+    # Capture UUIDs before rollbacks expire ORM instances in the async session.
+    exam_a_id = exam_a.id
+    exam_b_id = exam_b.id
+    blob_a_id = blob_a.id
+    blob_b_id = blob_b.id
+    chunk_a_id = chunk_a.id
+    chunk_b_id = chunk_b.id
+    question_a_id = question_a.id
+
     # 1. Trigger must reject NULL chunk_id on INSERT
     with pytest.raises(IntegrityError):
         db_session.add(
             QuestionCitation(
-                simulation_question_id=question_a.id,
+                simulation_question_id=question_a_id,
                 chunk_id=None,
                 quoted_excerpt="Fabricated quote without chunk",
                 work_title_snapshot="Fake",
@@ -179,8 +188,8 @@ async def test_question_citations_grounding_trigger_and_snapshot_preservation(
     with pytest.raises(IntegrityError):
         db_session.add(
             QuestionCitation(
-                simulation_question_id=question_a.id,
-                chunk_id=chunk_b.id,
+                simulation_question_id=question_a_id,
+                chunk_id=chunk_b_id,
                 quoted_excerpt="Cross-exam quote",
                 work_title_snapshot="Book B",
             )
@@ -190,8 +199,8 @@ async def test_question_citations_grounding_trigger_and_snapshot_preservation(
 
     # 3. Trigger accepts valid same-exam chunk_id
     valid_citation = QuestionCitation(
-        simulation_question_id=question_a.id,
-        chunk_id=chunk_a.id,
+        simulation_question_id=question_a_id,
+        chunk_id=chunk_a_id,
         option_label="A",
         quoted_excerpt="Art. 37 da Constituicao Federal estabelece os principios LIMPE.",
         work_title_snapshot="Book A",
@@ -205,7 +214,7 @@ async def test_question_citations_grounding_trigger_and_snapshot_preservation(
     # 4. Deleting the source chunk sets chunk_id=NULL while preserving historical snapshot
     await db_session.execute(
         text("DELETE FROM document_chunks WHERE id = :cid"),
-        {"cid": chunk_a.id},
+        {"cid": chunk_a_id},
     )
     await db_session.commit()
 
@@ -220,10 +229,10 @@ async def test_question_citations_grounding_trigger_and_snapshot_preservation(
     # Cleanup
     await db_session.execute(
         text("DELETE FROM exams WHERE id IN (:a, :b)"),
-        {"a": exam_a.id, "b": exam_b.id},
+        {"a": exam_a_id, "b": exam_b_id},
     )
     await db_session.execute(
         text("DELETE FROM stored_files WHERE id IN (:a, :b)"),
-        {"a": blob_a.id, "b": blob_b.id},
+        {"a": blob_a_id, "b": blob_b_id},
     )
     await db_session.commit()
