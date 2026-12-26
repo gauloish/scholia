@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
+from contextlib import asynccontextmanager
 from typing import Literal
 from uuid import uuid4
 
 from fastapi import APIRouter, FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
+from sqlalchemy.ext.asyncio import AsyncEngine
 from starlette.middleware.base import BaseHTTPMiddleware
 
 from scholia import __version__
@@ -17,6 +19,11 @@ from scholia.core.config import AppEnv, Settings, get_settings
 from scholia.core.dependencies import get_app_settings
 from scholia.core.errors import ProblemDetail, register_exception_handlers
 from scholia.core.logging import bind_log_context, clear_log_context, configure_logging
+from scholia.db.session import (
+    check_database_health,
+    create_async_engine_from_settings,
+    create_session_factory,
+)
 
 ComponentHealth = Literal["ok", "not_configured", "degraded", "error"]
 
@@ -112,13 +119,22 @@ def _build_system_router() -> APIRouter:
             HealthResponse: Structured health payload including version and dependency flags.
         """
         settings = get_app_settings(request)
-        # NOTE: Live PostgreSQL and Qdrant probes are wired in PR-03 and PR-08 respectively.
+        db_engine: AsyncEngine | None = getattr(request.app.state, "db_engine", None)
+        db_status: ComponentHealth = "not_configured"
+        overall_status: Literal["ok", "degraded"] = "ok"
+        if db_engine is not None:
+            is_healthy = await check_database_health(db_engine)
+            db_status = "ok" if is_healthy else "error"
+            if not is_healthy:
+                overall_status = "degraded"
+
+        # NOTE: Live Qdrant and embedding_config probes are wired in PR-08.
         return HealthResponse(
-            status="ok",
+            status=overall_status,
             version=__version__,
             environment=settings.app_env,
             checks=HealthChecks(
-                database="not_configured",
+                database=db_status,
                 qdrant="not_configured",
                 embedding_config="not_configured",
             ),
@@ -127,21 +143,39 @@ def _build_system_router() -> APIRouter:
     return router
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(settings: Settings | None = None, *, enable_db: bool | None = None) -> FastAPI:
     """Build and configure a FastAPI application instance.
 
     Args:
         settings (Settings | None, optional): Explicit configuration override (primarily for
             testing and OpenAPI export). Defaults to ``None`` (loads via ``get_settings()``).
+        enable_db (bool | None, optional): Whether to initialize the async PostgreSQL engine
+            inside the ASGI lifespan. Defaults to ``True`` when ``app_env != "test"``.
 
     Returns:
         FastAPI: Fully configured FastAPI instance with CORS, logging, and error handlers.
     """
     resolved_settings = settings if settings is not None else get_settings()
+    should_enable_db = resolved_settings.app_env != "test" if enable_db is None else enable_db
+
     configure_logging(
         log_level=resolved_settings.log_level,
         log_format=resolved_settings.log_format,
     )
+
+    @asynccontextmanager
+    async def lifespan(application: FastAPI) -> AsyncIterator[None]:
+        """Manage async database engine lifecycle on ASGI startup and shutdown."""
+        if should_enable_db:
+            engine = create_async_engine_from_settings(resolved_settings)
+            application.state.db_engine = engine
+            application.state.session_factory = create_session_factory(engine)
+        try:
+            yield
+        finally:
+            engine_to_close: AsyncEngine | None = getattr(application.state, "db_engine", None)
+            if engine_to_close is not None and should_enable_db:
+                await engine_to_close.dispose()
 
     app = FastAPI(
         title="Scholia API",
@@ -153,8 +187,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         openapi_url=f"{resolved_settings.api_v1_prefix}/openapi.json",
         docs_url="/docs",
         redoc_url="/redoc",
+        lifespan=lifespan,
     )
     app.state.settings = resolved_settings
+    app.state.db_engine = None
+    app.state.session_factory = None
 
     app.add_middleware(RequestContextMiddleware)
     app.add_middleware(
