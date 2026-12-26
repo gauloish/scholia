@@ -1,0 +1,96 @@
+version: "3"
+
+dotenv:
+  - ".env"
+
+tasks:
+  up:
+    desc: Start the complete local Docker Compose stack
+    cmds:
+      - docker compose up --build -d
+
+  down:
+    desc: Stop local Docker Compose services while preserving persistent volumes
+    cmds:
+      - docker compose down
+
+  logs:
+    desc: Tail logs from all local Docker Compose services
+    cmds:
+      - docker compose logs -f --tail=100
+
+  migrate:
+    desc: Apply pending Alembic database migrations
+    dir: backend
+    cmds:
+      - uv run alembic upgrade head
+
+  check:backend:
+    desc: Run Ruff lint/format/docstrings and mypy strict checks on the backend
+    dir: backend
+    cmds:
+      - uv run ruff check .
+      - uv run ruff format --check .
+      - uv run mypy src
+
+  check:frontend:
+    desc: Run Biome lint/format and TypeScript strict type checks on the frontend
+    dir: frontend
+    cmds:
+      - pnpm exec biome check .
+      - pnpm exec tsc --noEmit
+
+  check:
+    desc: Run all static quality checks across backend and frontend
+    cmds:
+      - task: check:backend
+      - task: check:frontend
+
+  format:
+    desc: Auto-format backend and frontend source files
+    cmds:
+      - uv --directory backend run ruff check --fix .
+      - uv --directory backend run ruff format .
+      - pnpm --dir frontend exec biome check --write .
+
+  openapi:sync:
+    desc: Export FastAPI OpenAPI schema and regenerate the TypeScript client
+    cmds:
+      - uv --directory backend run python scripts/export_openapi.py
+      - pnpm --dir frontend openapi:generate
+      - pnpm --dir frontend exec biome format --write src/api/generated
+
+  openapi:check:
+    desc: Verify zero drift between FastAPI OpenAPI schema and generated TypeScript client
+    cmds:
+      - task: openapi:sync
+      - git diff --exit-code backend/openapi.json frontend/src/api/generated
+
+  test:backend:
+    desc: Run deterministic backend unit and integration tests with coverage gate (>= 80%)
+    dir: backend
+    env:
+      APP_ENV: test
+      OPENAI_API_KEY: ""
+      GEMINI_API_KEY: ""
+      ANTHROPIC_API_KEY: ""
+    cmds:
+      - uv run pytest --cov=scholia --cov-report=term-missing --cov-fail-under=80
+
+  test:frontend:
+    desc: Run deterministic frontend Vitest suite with coverage gate (>= 70%)
+    dir: frontend
+    cmds:
+      - pnpm test:coverage
+
+  test:
+    desc: Run all deterministic CI test suites ($0 LLM cost)
+    cmds:
+      - task: test:backend
+      - task: test:frontend
+
+  eval:
+    desc: Manually run offline AI quality evaluations (DeepEval + Golden Dataset, uses real APIs)
+    dir: backend
+    cmds:
+      - uv run --group eval pytest evals/

@@ -1,0 +1,282 @@
+name: CI
+
+on:
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  detect-packages:
+    name: Detect Workspace Packages
+    runs-on: ubuntu-latest
+    outputs:
+      has_backend: ${{ steps.check.outputs.has_backend }}
+      has_frontend: ${{ steps.check.outputs.has_frontend }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Detect scaffolded packages
+        id: check
+        shell: bash
+        run: |
+          if [ -f backend/pyproject.toml ]; then
+            echo "has_backend=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_backend=false" >> "$GITHUB_OUTPUT"
+          fi
+          if [ -f frontend/package.json ]; then
+            echo "has_frontend=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_frontend=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  pr-governance:
+    name: PR Governance & Conventional Commits
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository with full PR commit history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Validate PR title (Conventional Commits)
+        uses: amannn/action-semantic-pull-request@v5
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          types: |
+            feat
+            fix
+            docs
+            style
+            refactor
+            perf
+            test
+            build
+            ci
+            chore
+            revert
+          requireScope: false
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate PR commit messages (Conventional Commits)
+        run: |
+          python3 .github/scripts/validate_commit_msg.py \
+            --range "${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}" \
+            --allow-merge
+
+      - name: Validate PR body against official PR template
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+        run: python3 .github/scripts/validate_pr_body.py
+
+      - name: Validate JSON governance configuration files
+        run: |
+          python3 -m json.tool release-please-config.json > /dev/null
+          python3 -m json.tool .release-please-manifest.json > /dev/null
+
+  backend-quality:
+    name: Backend Quality (Ruff & mypy)
+    needs: detect-packages
+    if: needs.detect-packages.outputs.has_backend == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Install backend dev dependencies
+        working-directory: backend
+        run: uv sync --locked --dev
+
+      - name: Run Ruff lint and docstrings check
+        working-directory: backend
+        run: uv run ruff check .
+
+      - name: Run Ruff format check
+        working-directory: backend
+        run: uv run ruff format --check .
+
+      - name: Run mypy strict type check
+        working-directory: backend
+        run: uv run mypy src
+
+  frontend-quality:
+    name: Frontend Quality (Biome & TypeScript)
+    needs: detect-packages
+    if: needs.detect-packages.outputs.has_frontend == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "pnpm"
+          cache-dependency-path: frontend/pnpm-lock.yaml
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: pnpm install --frozen-lockfile
+
+      - name: Run Biome lint and format check
+        working-directory: frontend
+        run: pnpm exec biome check .
+
+      - name: Run TypeScript strict type check
+        working-directory: frontend
+        run: pnpm exec tsc --noEmit
+
+  openapi-drift:
+    name: OpenAPI Contract Drift Check
+    needs: detect-packages
+    if: needs.detect-packages.outputs.has_backend == 'true' && needs.detect-packages.outputs.has_frontend == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "pnpm"
+          cache-dependency-path: frontend/pnpm-lock.yaml
+
+      - name: Export FastAPI OpenAPI schema
+        working-directory: backend
+        env:
+          APP_ENV: test
+          POSTGRES_DB: scholia_test
+          POSTGRES_USER: scholia
+          POSTGRES_PASSWORD: test-password
+          DATABASE_URL: postgresql+psycopg://scholia:test-password@localhost:5432/scholia_test
+          QDRANT_URL: http://localhost:6333
+        run: |
+          uv sync --locked --dev
+          uv run python scripts/export_openapi.py
+
+      - name: Regenerate TypeScript client and check for drift
+        run: |
+          pnpm --dir frontend install --frozen-lockfile
+          pnpm --dir frontend openapi:generate
+          pnpm --dir frontend exec biome format --write src/api/generated
+          git diff --exit-code backend/openapi.json frontend/src/api/generated
+
+  backend-tests:
+    name: Backend Tests & Coverage (>= 80%)
+    needs: detect-packages
+    if: needs.detect-packages.outputs.has_backend == 'true'
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: scholia_test
+          POSTGRES_USER: scholia
+          POSTGRES_PASSWORD: test-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U scholia -d scholia_test"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Install backend dev dependencies
+        working-directory: backend
+        run: uv sync --locked --dev
+
+      - name: Apply Alembic migrations
+        working-directory: backend
+        env:
+          APP_ENV: test
+          POSTGRES_DB: scholia_test
+          POSTGRES_USER: scholia
+          POSTGRES_PASSWORD: test-password
+          DATABASE_URL: postgresql+psycopg://scholia:test-password@localhost:5432/scholia_test
+          QDRANT_URL: http://localhost:6333
+        run: |
+          if [ -f alembic.ini ]; then
+            uv run alembic upgrade head
+          fi
+
+      - name: Run deterministic Pytest suite ($0 LLM cost)
+        working-directory: backend
+        env:
+          APP_ENV: test
+          POSTGRES_DB: scholia_test
+          POSTGRES_USER: scholia
+          POSTGRES_PASSWORD: test-password
+          DATABASE_URL: postgresql+psycopg://scholia:test-password@localhost:5432/scholia_test
+          QDRANT_URL: http://localhost:6333
+          OPENAI_API_KEY: ""
+          GEMINI_API_KEY: ""
+          ANTHROPIC_API_KEY: ""
+        run: uv run pytest --cov=scholia --cov-report=term-missing --cov-fail-under=80
+
+  frontend-tests:
+    name: Frontend Tests & Coverage (>= 70%)
+    needs: detect-packages
+    if: needs.detect-packages.outputs.has_frontend == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "pnpm"
+          cache-dependency-path: frontend/pnpm-lock.yaml
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: pnpm install --frozen-lockfile
+
+      - name: Run Vitest suite with coverage gate
+        working-directory: frontend
+        run: pnpm test:coverage

@@ -1,0 +1,52 @@
+default_install_hook_types:
+  - pre-commit
+  - commit-msg
+
+default_stages:
+  - pre-commit
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: check-yaml
+      - id: check-json
+      - id: check-toml
+      - id: check-merge-conflict
+      - id: check-added-large-files
+        args: ["--maxkb=5120"]
+      - id: detect-private-key
+      - id: end-of-file-fixer
+        exclude: ^frontend/src/api/generated/
+      - id: trailing-whitespace
+        exclude: ^frontend/src/api/generated/
+
+  - repo: local
+    hooks:
+      - id: conventional-commit-msg
+        name: Validate Conventional Commit message
+        entry: python3 .github/scripts/validate_commit_msg.py --file
+        language: system
+        stages: [commit-msg]
+        always_run: true
+
+      - id: backend-ruff-check
+        name: Backend Ruff lint and docstrings
+        entry: bash -c 'if [ -f backend/pyproject.toml ]; then uv --directory backend run ruff check .; fi'
+        language: system
+        files: ^backend/.*\.py$
+        pass_filenames: false
+
+      - id: backend-ruff-format
+        name: Backend Ruff format check
+        entry: bash -c 'if [ -f backend/pyproject.toml ]; then uv --directory backend run ruff format --check .; fi'
+        language: system
+        files: ^backend/.*\.py$
+        pass_filenames: false
+
+      - id: frontend-biome-check
+        name: Frontend Biome lint and format check
+        entry: bash -c 'if [ -f frontend/package.json ]; then pnpm --dir frontend exec biome check .; fi'
+        language: system
+        files: ^frontend/src/.*\.(ts|tsx|css|json)$
+        pass_filenames: false
