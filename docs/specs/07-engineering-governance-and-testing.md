@@ -16,9 +16,13 @@
   - `refactor/<scope>` — refatoração sem mudança de comportamento externo
   - `test/<scope>` — ampliação de testes ou evals
   - `chore/<scope>` / `ci/<scope>` — automação, dependências e workflows
-- **Commits Atômicos e Conventional Commits (em inglês):**
-  - Formato obrigatório: `<type>(<scope>): <imperative description>` (ou `<type>(<scope>)!: ...` para *breaking changes*).
+- **Commits Atômicos, Granularidade e Conventional Commits (em inglês):**
+  - Formato obrigatório: `<type>(<scope>): <imperative description>` (ou `<type>(<scope>)!: ...` para *breaking changes*), sujeito com no máximo **72 caracteres**, sem ponto final.
   - Tipos permitidos: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`.
+  - **Critérios de granularidade atômica dentro de cada PR:**
+    1. **Uma responsabilidade técnica por commit:** nunca misturar no mesmo commit responsabilidades independentes (ex.: scaffold de Backend + Frontend + Docker Compose; ou migration de banco + implementação de UI; ou refatoração estrutural + nova feature).
+    2. **Testes junto da unidade testada:** cada commit funcional ou estrutural carrega os testes unitários/de integração que validam aquela unidade, mantendo todo commit intermediário da branch compilável, verde e seguro para `git bisect` e `git revert`.
+    3. **Independência da estratégia de merge:** a disciplina de commits atômicos dentro da branch é obrigatória mesmo quando a PR for integrada por *Squash and merge*, preservando revisão commit a commit no GitHub e compatibilidade total com *Rebase and merge*.
   - **Estratégia de Merge no GitHub:** recomendado habilitar *Squash and merge* (com título da PR como commit final na `main` para changelog limpo) ou *Rebase and merge* quando a PR contiver múltiplos commits atômicos igualmente válidos.
 - **Restrição Operacional para Agentes de IA:** proibição absoluta de executar `git push` (commits permanecem sempre locais para revisão humana).
 

@@ -1,0 +1,180 @@
+{
+  "components": {
+    "schemas": {
+      "HealthChecks": {
+        "description": "Per-dependency health summary reported by ``GET /api/v1/health``.\n\nAttributes:\n    database (ComponentHealth): PostgreSQL connectivity status.\n    qdrant (ComponentHealth): Qdrant connectivity status.\n    embedding_config (ComponentHealth): ``system_embedding_config`` alignment status.",
+        "properties": {
+          "database": {
+            "enum": [
+              "ok",
+              "not_configured",
+              "degraded",
+              "error"
+            ],
+            "title": "Database",
+            "type": "string"
+          },
+          "embedding_config": {
+            "enum": [
+              "ok",
+              "not_configured",
+              "degraded",
+              "error"
+            ],
+            "title": "Embedding Config",
+            "type": "string"
+          },
+          "qdrant": {
+            "enum": [
+              "ok",
+              "not_configured",
+              "degraded",
+              "error"
+            ],
+            "title": "Qdrant",
+            "type": "string"
+          }
+        },
+        "required": [
+          "database",
+          "qdrant",
+          "embedding_config"
+        ],
+        "title": "HealthChecks",
+        "type": "object"
+      },
+      "HealthResponse": {
+        "description": "Canonical health check response payload for local orchestration and monitoring.\n\nAttributes:\n    status (Literal[\"ok\", \"degraded\"]): Aggregated service readiness status.\n    version (str): Running application SemVer/ZeroVer string.\n    environment (AppEnv): Active runtime environment profile.\n    checks (HealthChecks): Individual dependency readiness flags.",
+        "properties": {
+          "checks": {
+            "$ref": "#/components/schemas/HealthChecks"
+          },
+          "environment": {
+            "enum": [
+              "development",
+              "production",
+              "test"
+            ],
+            "title": "Environment",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "ok",
+              "degraded"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "version",
+          "environment",
+          "checks"
+        ],
+        "title": "HealthResponse",
+        "type": "object"
+      },
+      "ProblemDetail": {
+        "description": "Canonical RFC 9457 error response body emitted by all API error handlers.\n\nAttributes:\n    type (str): Stable URI identifying the problem type.\n    title (str): Short human-readable summary of the error class.\n    status (int): HTTP status code mirrored in the response header.\n    detail (str): Specific explanation of this occurrence.\n    error_code (str): Machine-readable snake_case domain error identifier.\n    instance (str): Request path where the error occurred.\n    request_id (str | None): Correlation UUID attached to the request context.\n    meta (dict[str, Any]): Optional structured metadata (e.g., ``uncovered_topic_ids``).",
+        "properties": {
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "error_code": {
+            "title": "Error Code",
+            "type": "string"
+          },
+          "instance": {
+            "title": "Instance",
+            "type": "string"
+          },
+          "meta": {
+            "additionalProperties": true,
+            "title": "Meta",
+            "type": "object"
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request Id"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail",
+          "error_code",
+          "instance"
+        ],
+        "title": "ProblemDetail",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "description": "Agentic study preparation API with verifiable bibliographic scholia, hybrid RAG retrieval, and asynchronous job orchestration.",
+    "title": "Scholia API",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/v1/health": {
+      "get": {
+        "description": "Return API readiness metadata and dependency health probes.\n\nArgs:\n    request (Request): Current FastAPI request providing app state settings.\n    _owner_id (CurrentUserId): Resolved local/authenticated owner identity.\n\nReturns:\n    HealthResponse: Structured health payload including version and dependency flags.",
+        "operationId": "getHealth",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Check API and dependency health",
+        "tags": [
+          "system"
+        ]
+      }
+    }
+  }
+}
