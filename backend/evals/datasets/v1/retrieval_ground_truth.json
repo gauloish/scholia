@@ -1,0 +1,79 @@
+[
+  {
+    "id": "ret-01-art37-caput",
+    "topic_code": "1.1",
+    "language": "pt-BR",
+    "query": "princípios expressos Art. 37 caput Emenda Constitucional 19/1998 eficiência legalidade",
+    "expected_chapter": "Capítulo 1 — Princípios Constitucionais da Administração Pública",
+    "expected_substrings": [
+      "Emenda Constitucional nº 19/1998",
+      "Art. 37, caput"
+    ]
+  },
+  {
+    "id": "ret-02-art37-par6",
+    "topic_code": "1.2",
+    "language": "pt-BR",
+    "query": "Art. 37, § 6º responsabilidade civil objetiva teoria do risco administrativo excludentes culpa exclusiva da vítima",
+    "expected_chapter": "Capítulo 2 — Responsabilidade Civil do Estado",
+    "expected_substrings": [
+      "Art. 37, § 6º",
+      "teoria do risco administrativo"
+    ]
+  },
+  {
+    "id": "ret-03-regresso",
+    "topic_code": "1.2",
+    "language": "pt-BR",
+    "query": "ação regressiva contra agente público natureza subjetiva dolo ou culpa dupla garantia",
+    "expected_chapter": "Capítulo 2 — Responsabilidade Civil do Estado",
+    "expected_substrings": [
+      "ação regressiva",
+      "dupla garantia"
+    ]
+  },
+  {
+    "id": "ret-04-autotutela",
+    "topic_code": "1.3",
+    "language": "pt-BR",
+    "query": "anulação ex tunc revogação ex nunc autotutela conveniência ou oportunidade",
+    "expected_chapter": "Capítulo 3 — Atos Administrativos: Atributos e Extinção",
+    "expected_substrings": [
+      "ex tunc",
+      "ex nunc"
+    ]
+  },
+  {
+    "id": "ret-05-quorum-cap",
+    "topic_code": "2.1",
+    "language": "pt-BR",
+    "query": "quórum estrito R + W > N fator de replicação consistência forte Teorema CAP",
+    "expected_chapter": "Capítulo 4 — Consistência, Quórum e Teorema CAP",
+    "expected_substrings": [
+      "R + W > N",
+      "Teorema CAP"
+    ]
+  },
+  {
+    "id": "ret-06-backoff-idempotencia",
+    "topic_code": "2.2",
+    "language": "pt-BR",
+    "query": "backoff exponencial com jitter thundering herd at-least-once delivery idempotência",
+    "expected_chapter": "Capítulo 5 — Recuperação de Falhas, Idempotência e Backoff Exponencial",
+    "expected_substrings": [
+      "thundering herd",
+      "budget_exceeded"
+    ]
+  },
+  {
+    "id": "ret-07-hybrid-rrf-en",
+    "topic_code": "2.3",
+    "language": "en-US",
+    "query": "Reciprocal Rank Fusion RRF damping constant k = 60 dense semantic sparse BM25 IDF",
+    "expected_chapter": "Chapter 6 — Hybrid Vector Retrieval and Reciprocal Rank Fusion",
+    "expected_substrings": [
+      "Reciprocal Rank Fusion",
+      "k = 60"
+    ]
+  }
+]
