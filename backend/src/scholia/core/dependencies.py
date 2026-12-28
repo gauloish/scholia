@@ -14,6 +14,7 @@ from scholia.ai.retrieval.protocol import VectorStore
 from scholia.core.config import Settings, get_settings
 from scholia.core.storage.local import LocalFilesystemStorage
 from scholia.core.storage.protocol import StorageService
+from scholia.modules.analytics.service import AnalyticsService
 from scholia.modules.documents.repository import DocumentRepository
 from scholia.modules.documents.service import DocumentService
 from scholia.modules.exams.service import ExamService
@@ -231,3 +232,12 @@ def get_simulation_service(
         embedding_guard=EmbeddingConfigGuard(),
         settings=settings,
     )
+
+
+def get_analytics_service() -> AnalyticsService:
+    """Instantiate ``AnalyticsService`` for syllabus rollups and LLM cost reporting.
+
+    Returns:
+        AnalyticsService: Stateless domain service backed by SQLAlchemy repositories.
+    """
+    return AnalyticsService()

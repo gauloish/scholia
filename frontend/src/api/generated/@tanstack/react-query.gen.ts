@@ -2,11 +2,13 @@
 
 import {
   type Options,
+  getLlmUsageAnalytics,
   listExams,
   createExam,
   deleteExam,
   getExam,
   updateExam,
+  getExamTopicAnalytics,
   listDocuments,
   uploadDocument,
   deleteDocument,
@@ -45,6 +47,7 @@ import {
   type UseMutationOptions,
 } from "@tanstack/react-query";
 import type {
+  GetLlmUsageAnalyticsData,
   ListExamsData,
   ListExamsError,
   ListExamsResponse,
@@ -58,6 +61,7 @@ import type {
   UpdateExamData,
   UpdateExamError,
   UpdateExamResponse,
+  GetExamTopicAnalyticsData,
   ListDocumentsData,
   ListDocumentsError,
   ListDocumentsResponse,
@@ -167,6 +171,24 @@ const createQueryKey = <TOptions extends Options>(
     params.query = options.query;
   }
   return [params];
+};
+
+export const getLlmUsageAnalyticsQueryKey = (options?: Options<GetLlmUsageAnalyticsData>) =>
+  createQueryKey("getLlmUsageAnalytics", options);
+
+export const getLlmUsageAnalyticsOptions = (options?: Options<GetLlmUsageAnalyticsData>) => {
+  return queryOptions({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getLlmUsageAnalytics({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getLlmUsageAnalyticsQueryKey(options),
+  });
 };
 
 export const listExamsQueryKey = (options?: Options<ListExamsData>) =>
@@ -350,6 +372,24 @@ export const updateExamMutation = (options?: Partial<Options<UpdateExamData>>) =
     },
   };
   return mutationOptions;
+};
+
+export const getExamTopicAnalyticsQueryKey = (options: Options<GetExamTopicAnalyticsData>) =>
+  createQueryKey("getExamTopicAnalytics", options);
+
+export const getExamTopicAnalyticsOptions = (options: Options<GetExamTopicAnalyticsData>) => {
+  return queryOptions({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getExamTopicAnalytics({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getExamTopicAnalyticsQueryKey(options),
+  });
 };
 
 export const listDocumentsQueryKey = (options: Options<ListDocumentsData>) =>

@@ -33,6 +33,7 @@ from scholia.db.session import (
     create_session_factory,
     get_db_session,
 )
+from scholia.modules.analytics.router import router as analytics_router
 from scholia.modules.documents.router import router as documents_router
 from scholia.modules.exams.router import router as exams_router
 from scholia.modules.jobs.broker import JobEventBroker
@@ -378,6 +379,7 @@ def create_app(
     app.include_router(documents_router, prefix=resolved_settings.api_v1_prefix)
     app.include_router(past_questions_router, prefix=resolved_settings.api_v1_prefix)
     app.include_router(simulations_router, prefix=resolved_settings.api_v1_prefix)
+    app.include_router(analytics_router, prefix=resolved_settings.api_v1_prefix)
     app.include_router(jobs_router, prefix=resolved_settings.api_v1_prefix)
 
     return app
