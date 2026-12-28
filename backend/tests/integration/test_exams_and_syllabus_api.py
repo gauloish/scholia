@@ -8,6 +8,7 @@ import pytest
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
+from tests.fakes.storage import InMemoryStorageService
 
 from scholia.core.config import Settings
 from scholia.db.base import DocType, QuestionFormat, SimulationStatus, TopicLinkSource
@@ -51,13 +52,16 @@ async def test_exams_crud_owner_isolation_stats_coverage_and_cascade_delete(
     exam_ids: list[UUID] = []
     stored_file_ids: list[UUID] = []
 
+    storage = InMemoryStorageService()
     app_a = create_app(
         Settings(app_env="test", database_url=db_url, default_local_user_id=owner_a),
         enable_db=True,
+        storage_service=storage,
     )
     app_b = create_app(
         Settings(app_env="test", database_url=db_url, default_local_user_id=owner_b),
         enable_db=True,
+        storage_service=storage,
     )
 
     try:
@@ -338,6 +342,7 @@ async def test_syllabus_reparent_anti_cycle_depth_limit_and_atomic_reorder(
     app = create_app(
         Settings(app_env="test", database_url=db_url, default_local_user_id=owner_id),
         enable_db=True,
+        storage_service=InMemoryStorageService(),
     )
 
     try:
