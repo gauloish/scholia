@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.12.0](https://github.com/gauloish/scholia/compare/scholia-v0.11.0...scholia-v0.12.0) (2026-12-28)
+
+
+### Features
+
+* **analytics:** implement syllabus topic performance rollup and llm usage analytics api ([#25](https://github.com/gauloish/scholia/issues/25)) ([04c4fef](https://github.com/gauloish/scholia/commit/04c4feff5cf4bf50de64a029c91226f82b4dbfba))
+* **analytics:** implement topic performance rollup and llm usage api ([d8a241d](https://github.com/gauloish/scholia/commit/d8a241d476ba98cfbbf7e1064e739564f93e4ec8))
+
 ## [0.11.0](https://github.com/gauloish/scholia/compare/scholia-v0.10.0...scholia-v0.11.0) (2026-12-28)
 
 
