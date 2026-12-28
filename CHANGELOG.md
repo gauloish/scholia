@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.6.0](https://github.com/gauloish/scholia/compare/scholia-v0.5.0...scholia-v0.6.0) (2026-12-28)
+
+
+### Features
+
+* **ai:** implement litellm gateway, cost governance, response cache and traces ([#13](https://github.com/gauloish/scholia/issues/13)) ([50eccc9](https://github.com/gauloish/scholia/commit/50eccc973344a1d50ab7a20731550b32b25dba87))
+* **ai:** implement LLMGateway, budget guardrails, cache, and traces ([dbf68f7](https://github.com/gauloish/scholia/commit/dbf68f708719fc44019e45b0e16200ff351e41ae))
+
 ## [0.5.0](https://github.com/gauloish/scholia/compare/scholia-v0.4.0...scholia-v0.5.0) (2026-12-28)
 
 
