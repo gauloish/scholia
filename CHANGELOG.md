@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.3.0](https://github.com/gauloish/scholia/compare/scholia-v0.2.0...scholia-v0.3.0) (2026-12-28)
+
+
+### Features
+
+* **jobs:** add REST/SSE jobs router, lifespan broker, and test suite ([d658de2](https://github.com/gauloish/scholia/commit/d658de2c288273019c137f3e52293a952f3c542d))
+* **jobs:** implement postgres skip-locked worker, job api and listen-notify sse ([#6](https://github.com/gauloish/scholia/issues/6)) ([e5f098b](https://github.com/gauloish/scholia/commit/e5f098b80b4d71c93cb6fd35897badb82bff80ca))
+* **jobs:** implement SKIP LOCKED worker, repository, and event broker ([52066a3](https://github.com/gauloish/scholia/commit/52066a3977e4901203a4eaddfe003d1db7ab7d64))
+
+
+### Bug Fixes
+
+* **logging:** keep intercepted stdlib loggers enabled across Alembic ([1e4467d](https://github.com/gauloish/scholia/commit/1e4467d52680cbf04c9a52ee088a3decfca9e7b6))
+
 ## [0.2.0](https://github.com/gauloish/scholia/compare/scholia-v0.1.0...scholia-v0.2.0) (2026-12-28)
 
 
