@@ -18,6 +18,8 @@ import {
   deletePastQuestion,
   getPastQuestion,
   updatePastQuestion,
+  listSimulations,
+  createSimulation,
   getSyllabusTree,
   reorderSyllabusTopics,
   createSyllabusTopic,
@@ -29,6 +31,11 @@ import {
   cancelJob,
   streamJobEvents,
   listJobTraces,
+  deleteSimulation,
+  getSimulation,
+  saveSimulationAnswer,
+  startSimulation,
+  submitSimulation,
   reindexEmbeddings,
 } from "../sdk.gen";
 import {
@@ -80,6 +87,12 @@ import type {
   UpdatePastQuestionData,
   UpdatePastQuestionError,
   UpdatePastQuestionResponse,
+  ListSimulationsData,
+  ListSimulationsError,
+  ListSimulationsResponse,
+  CreateSimulationData,
+  CreateSimulationError,
+  CreateSimulationResponse,
   GetSyllabusTreeData,
   ReorderSyllabusTopicsData,
   ReorderSyllabusTopicsError,
@@ -103,6 +116,19 @@ import type {
   CancelJobResponse,
   StreamJobEventsData,
   ListJobTracesData,
+  DeleteSimulationData,
+  DeleteSimulationError,
+  DeleteSimulationResponse,
+  GetSimulationData,
+  SaveSimulationAnswerData,
+  SaveSimulationAnswerError,
+  SaveSimulationAnswerResponse,
+  StartSimulationData,
+  StartSimulationError,
+  StartSimulationResponse,
+  SubmitSimulationData,
+  SubmitSimulationError,
+  SubmitSimulationResponse,
   ReindexEmbeddingsData,
   ReindexEmbeddingsError,
   ReindexEmbeddingsResponse,
@@ -685,6 +711,101 @@ export const updatePastQuestionMutation = (options?: Partial<Options<UpdatePastQ
   return mutationOptions;
 };
 
+export const listSimulationsQueryKey = (options: Options<ListSimulationsData>) =>
+  createQueryKey("listSimulations", options);
+
+export const listSimulationsOptions = (options: Options<ListSimulationsData>) => {
+  return queryOptions({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listSimulations({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listSimulationsQueryKey(options),
+  });
+};
+
+export const listSimulationsInfiniteQueryKey = (
+  options: Options<ListSimulationsData>,
+): QueryKey<Options<ListSimulationsData>> => createQueryKey("listSimulations", options, true);
+
+export const listSimulationsInfiniteOptions = (options: Options<ListSimulationsData>) => {
+  return infiniteQueryOptions<
+    ListSimulationsResponse,
+    ListSimulationsError,
+    InfiniteData<ListSimulationsResponse>,
+    QueryKey<Options<ListSimulationsData>>,
+    number | Pick<QueryKey<Options<ListSimulationsData>>[0], "body" | "headers" | "path" | "query">
+  >(
+    // @ts-ignore
+    {
+      queryFn: async ({ pageParam, queryKey, signal }) => {
+        // @ts-ignore
+        const page: Pick<
+          QueryKey<Options<ListSimulationsData>>[0],
+          "body" | "headers" | "path" | "query"
+        > =
+          typeof pageParam === "object"
+            ? pageParam
+            : {
+                query: {
+                  page: pageParam,
+                },
+              };
+        const params = createInfiniteParams(queryKey, page);
+        const { data } = await listSimulations({
+          ...options,
+          ...params,
+          signal,
+          throwOnError: true,
+        });
+        return data;
+      },
+      queryKey: listSimulationsInfiniteQueryKey(options),
+    },
+  );
+};
+
+export const createSimulationQueryKey = (options: Options<CreateSimulationData>) =>
+  createQueryKey("createSimulation", options);
+
+export const createSimulationOptions = (options: Options<CreateSimulationData>) => {
+  return queryOptions({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await createSimulation({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: createSimulationQueryKey(options),
+  });
+};
+
+export const createSimulationMutation = (options?: Partial<Options<CreateSimulationData>>) => {
+  const mutationOptions: UseMutationOptions<
+    CreateSimulationResponse,
+    CreateSimulationError,
+    Options<CreateSimulationData>
+  > = {
+    mutationFn: async (localOptions) => {
+      const { data } = await createSimulation({
+        ...options,
+        ...localOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
 export const getSyllabusTreeQueryKey = (options: Options<GetSyllabusTreeData>) =>
   createQueryKey("getSyllabusTree", options);
 
@@ -983,6 +1104,134 @@ export const listJobTracesOptions = (options: Options<ListJobTracesData>) => {
     },
     queryKey: listJobTracesQueryKey(options),
   });
+};
+
+export const deleteSimulationMutation = (options?: Partial<Options<DeleteSimulationData>>) => {
+  const mutationOptions: UseMutationOptions<
+    DeleteSimulationResponse,
+    DeleteSimulationError,
+    Options<DeleteSimulationData>
+  > = {
+    mutationFn: async (localOptions) => {
+      const { data } = await deleteSimulation({
+        ...options,
+        ...localOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getSimulationQueryKey = (options: Options<GetSimulationData>) =>
+  createQueryKey("getSimulation", options);
+
+export const getSimulationOptions = (options: Options<GetSimulationData>) => {
+  return queryOptions({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getSimulation({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getSimulationQueryKey(options),
+  });
+};
+
+export const saveSimulationAnswerMutation = (
+  options?: Partial<Options<SaveSimulationAnswerData>>,
+) => {
+  const mutationOptions: UseMutationOptions<
+    SaveSimulationAnswerResponse,
+    SaveSimulationAnswerError,
+    Options<SaveSimulationAnswerData>
+  > = {
+    mutationFn: async (localOptions) => {
+      const { data } = await saveSimulationAnswer({
+        ...options,
+        ...localOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const startSimulationQueryKey = (options: Options<StartSimulationData>) =>
+  createQueryKey("startSimulation", options);
+
+export const startSimulationOptions = (options: Options<StartSimulationData>) => {
+  return queryOptions({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await startSimulation({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: startSimulationQueryKey(options),
+  });
+};
+
+export const startSimulationMutation = (options?: Partial<Options<StartSimulationData>>) => {
+  const mutationOptions: UseMutationOptions<
+    StartSimulationResponse,
+    StartSimulationError,
+    Options<StartSimulationData>
+  > = {
+    mutationFn: async (localOptions) => {
+      const { data } = await startSimulation({
+        ...options,
+        ...localOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const submitSimulationQueryKey = (options: Options<SubmitSimulationData>) =>
+  createQueryKey("submitSimulation", options);
+
+export const submitSimulationOptions = (options: Options<SubmitSimulationData>) => {
+  return queryOptions({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await submitSimulation({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: submitSimulationQueryKey(options),
+  });
+};
+
+export const submitSimulationMutation = (options?: Partial<Options<SubmitSimulationData>>) => {
+  const mutationOptions: UseMutationOptions<
+    SubmitSimulationResponse,
+    SubmitSimulationError,
+    Options<SubmitSimulationData>
+  > = {
+    mutationFn: async (localOptions) => {
+      const { data } = await submitSimulation({
+        ...options,
+        ...localOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
 };
 
 export const reindexEmbeddingsQueryKey = (options?: Options<ReindexEmbeddingsData>) =>

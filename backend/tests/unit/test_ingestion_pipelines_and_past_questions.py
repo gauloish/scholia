@@ -374,7 +374,7 @@ async def test_extractor_agents_prompts_helpers_and_worker_registration() -> Non
     assert cosine_similarity([1.0, 0.0], [0.0, 1.0]) == pytest.approx(0.0)
     assert cosine_similarity([], []) == 0.0
 
-    # Worker handler registration wires all 4 handlers
+    # Worker handler registration wires all 5 default handlers when llm_gateway is provided
     store = QdrantVectorStore(client=QdrantClient(":memory:"))
     embedder = FakeEmbeddingService(dimensions=64)
     storage = InMemoryStorageService()
@@ -391,6 +391,7 @@ async def test_extractor_agents_prompts_helpers_and_worker_registration() -> Non
         JobType.INGEST_SYLLABUS,
         JobType.INGEST_BIBLIOGRAPHY,
         JobType.INGEST_PAST_EXAM,
+        JobType.GENERATE_SIMULATION,
     }
 
 

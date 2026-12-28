@@ -2062,6 +2062,46 @@
         "title": "PaginatedResponse[PastQuestionRead]",
         "type": "object"
       },
+      "PaginatedResponse_SimulationSummaryRead_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SimulationSummaryRead"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "page": {
+            "minimum": 1,
+            "title": "Page",
+            "type": "integer"
+          },
+          "page_size": {
+            "minimum": 1,
+            "title": "Page Size",
+            "type": "integer"
+          },
+          "total": {
+            "minimum": 0,
+            "title": "Total",
+            "type": "integer"
+          },
+          "total_pages": {
+            "minimum": 0,
+            "title": "Total Pages",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size",
+          "total_pages"
+        ],
+        "title": "PaginatedResponse[SimulationSummaryRead]",
+        "type": "object"
+      },
       "PastQuestionOption": {
         "description": "Single multiple-choice option stored inside ``past_questions.options_json``.\n\nAttributes:\n    label (str): Uppercase option letter ``A`` through ``E``.\n    text (str): Option statement text in Markdown/LaTeX.",
         "properties": {
@@ -2393,6 +2433,121 @@
         "title": "ProblemDetail",
         "type": "object"
       },
+      "QuestionCitationRead": {
+        "description": "Verifiable bibliographic scholium citation exposed strictly after submission.\n\nAttributes:\n    id (UUID): Citation UUID.\n    chunk_id (UUID | None): Backing ``document_chunks.id`` (``None`` if book was deleted).\n    source_available (bool): ``True`` while ``chunk_id`` still points to an active chunk.\n    option_label (str | None): Option supported by this citation, or ``\"GENERAL\"``.\n    quoted_excerpt (str): Verified literal excerpt quoted from the bibliographic source.\n    work_title (str): Immutable snapshot of the cited work title.\n    author (str | None): Immutable snapshot of the cited author.\n    chapter (str | None): Immutable snapshot of the cited chapter.\n    section (str | None): Immutable snapshot of the cited section.\n    page_start (int | None): Immutable snapshot of the start page.\n    page_end (int | None): Immutable snapshot of the end page.",
+        "properties": {
+          "author": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Author"
+          },
+          "chapter": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chapter"
+          },
+          "chunk_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chunk Id"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "option_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Option Label"
+          },
+          "page_end": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page End"
+          },
+          "page_start": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Start"
+          },
+          "quoted_excerpt": {
+            "title": "Quoted Excerpt",
+            "type": "string"
+          },
+          "section": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section"
+          },
+          "source_available": {
+            "title": "Source Available",
+            "type": "boolean"
+          },
+          "work_title": {
+            "title": "Work Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "chunk_id",
+          "source_available",
+          "option_label",
+          "quoted_excerpt",
+          "work_title",
+          "author",
+          "chapter",
+          "section",
+          "page_start",
+          "page_end"
+        ],
+        "title": "QuestionCitationRead",
+        "type": "object"
+      },
       "QuestionFormat": {
         "description": "Supported objective question formats in the MVP.",
         "enum": [
@@ -2401,6 +2556,1171 @@
         ],
         "title": "QuestionFormat",
         "type": "string"
+      },
+      "SimulationAnswerPut": {
+        "description": "Idempotent autosave payload for answering or flagging a simulation question.\n\nAttributes:\n    selected_answer (str | None): Selected option (``A``-``E``, ``TRUE``, ``FALSE``),\n        or ``None`` to clear the selection.\n    flagged_for_review (bool): Whether the student flagged this question for review.",
+        "properties": {
+          "flagged_for_review": {
+            "default": false,
+            "title": "Flagged For Review",
+            "type": "boolean"
+          },
+          "selected_answer": {
+            "anyOf": [
+              {
+                "pattern": "^([A-E]|TRUE|FALSE)$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Selected Answer"
+          }
+        },
+        "title": "SimulationAnswerPut",
+        "type": "object"
+      },
+      "SimulationAnswerRead": {
+        "description": "Persisted student answer state returned by ``PUT /simulations/{id}/answers/{qid}``.\n\nAttributes:\n    question_id (UUID): Target simulation question UUID.\n    selected_answer (str | None): Currently saved answer or ``None`` if blank.\n    flagged_for_review (bool): Review flag state.\n    answered_at (datetime): Last update timestamp in UTC.",
+        "properties": {
+          "answered_at": {
+            "format": "date-time",
+            "title": "Answered At",
+            "type": "string"
+          },
+          "flagged_for_review": {
+            "title": "Flagged For Review",
+            "type": "boolean"
+          },
+          "question_id": {
+            "format": "uuid",
+            "title": "Question Id",
+            "type": "string"
+          },
+          "selected_answer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Selected Answer"
+          }
+        },
+        "required": [
+          "question_id",
+          "selected_answer",
+          "flagged_for_review",
+          "answered_at"
+        ],
+        "title": "SimulationAnswerRead",
+        "type": "object"
+      },
+      "SimulationCreate": {
+        "description": "Configuration payload to enqueue an asynchronous simulation generation job.\n\nAttributes:\n    title (str): Human-readable simulation title (2..250 characters).\n    topic_ids (list[UUID]): Non-empty list of syllabus topic UUIDs to cover.\n    question_count (int): Number of questions to generate (``1..50``).\n    question_format (QuestionFormatLiteral | None): Optional override of the exam default.\n    difficulty (DifficultyLiteral): ``easy``, ``medium``, ``hard``, or ``mixed``.\n    use_past_exam_style (bool): Whether to inject active past-exam few-shot examples.\n    time_limit_minutes (int | None): Optional timer limit in minutes (``1..600``).",
+        "properties": {
+          "difficulty": {
+            "default": "mixed",
+            "enum": [
+              "easy",
+              "medium",
+              "hard",
+              "mixed"
+            ],
+            "title": "Difficulty",
+            "type": "string"
+          },
+          "question_count": {
+            "maximum": 50,
+            "minimum": 1,
+            "title": "Question Count",
+            "type": "integer"
+          },
+          "question_format": {
+            "anyOf": [
+              {
+                "enum": [
+                  "multiple_choice",
+                  "true_false"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question Format"
+          },
+          "time_limit_minutes": {
+            "anyOf": [
+              {
+                "maximum": 600,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Limit Minutes"
+          },
+          "title": {
+            "maxLength": 250,
+            "minLength": 2,
+            "title": "Title",
+            "type": "string"
+          },
+          "topic_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Topic Ids",
+            "type": "array"
+          },
+          "use_past_exam_style": {
+            "default": true,
+            "title": "Use Past Exam Style",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "title",
+          "topic_ids",
+          "question_count"
+        ],
+        "title": "SimulationCreate",
+        "type": "object"
+      },
+      "SimulationCreateResponse": {
+        "description": "Envelope returned by ``POST /api/v1/exams/{exam_id}/simulations`` (``202 Accepted``).\n\nAttributes:\n    simulation (SimulationSummaryRead): Newly created simulation in ``generating`` status.\n    job (JobRead): Enqueued ``generate_simulation`` async job record.",
+        "properties": {
+          "job": {
+            "$ref": "#/components/schemas/JobRead"
+          },
+          "simulation": {
+            "$ref": "#/components/schemas/SimulationSummaryRead"
+          }
+        },
+        "required": [
+          "simulation",
+          "job"
+        ],
+        "title": "SimulationCreateResponse",
+        "type": "object"
+      },
+      "SimulationOptionPlayer": {
+        "description": "Sanitized option payload exposed during active execution (no explanations or keys).\n\nAttributes:\n    label (str): Option label (``A``-``E``, ``TRUE``, or ``FALSE``).\n    text (str): Option statement text in Markdown/LaTeX.",
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "text"
+        ],
+        "title": "SimulationOptionPlayer",
+        "type": "object"
+      },
+      "SimulationOptionReview": {
+        "description": "Full option payload exposed exclusively after simulation submission.\n\nAttributes:\n    explanation (str): Grounded bibliographic explanation for this option.",
+        "properties": {
+          "explanation": {
+            "title": "Explanation",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "text",
+          "explanation"
+        ],
+        "title": "SimulationOptionReview",
+        "type": "object"
+      },
+      "SimulationPlayerDetail": {
+        "description": "State-sensitive simulation detail exposed while ``status != 'completed'``.\n\nAttributes:\n    projection (Literal[\"player\"]): Discriminator marking sanitized player mode.\n    questions (list[SimulationQuestionPlayer]): Questions without answer keys or scholia.",
+        "properties": {
+          "allow_blank": {
+            "title": "Allow Blank",
+            "type": "boolean"
+          },
+          "blank_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blank Count"
+          },
+          "correct_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correct Count"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "difficulty": {
+            "enum": [
+              "easy",
+              "medium",
+              "hard",
+              "mixed"
+            ],
+            "title": "Difficulty",
+            "type": "string"
+          },
+          "elapsed_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Elapsed Seconds"
+          },
+          "exam_id": {
+            "format": "uuid",
+            "title": "Exam Id",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "job_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Id"
+          },
+          "net_score": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Net Score"
+          },
+          "options_count": {
+            "title": "Options Count",
+            "type": "integer"
+          },
+          "percentage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Percentage"
+          },
+          "projection": {
+            "const": "player",
+            "default": "player",
+            "title": "Projection",
+            "type": "string"
+          },
+          "question_format": {
+            "enum": [
+              "multiple_choice",
+              "true_false"
+            ],
+            "title": "Question Format",
+            "type": "string"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/SimulationQuestionPlayer"
+            },
+            "title": "Questions",
+            "type": "array"
+          },
+          "raw_score": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raw Score"
+          },
+          "requested_question_count": {
+            "title": "Requested Question Count",
+            "type": "integer"
+          },
+          "selected_topic_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Selected Topic Ids",
+            "type": "array"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "status": {
+            "enum": [
+              "generating",
+              "ready",
+              "in_progress",
+              "completed",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "submitted_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submitted At"
+          },
+          "time_limit_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Limit Minutes"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "use_past_exam_style": {
+            "title": "Use Past Exam Style",
+            "type": "boolean"
+          },
+          "wrong_answer_penalty": {
+            "title": "Wrong Answer Penalty",
+            "type": "string"
+          },
+          "wrong_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wrong Count"
+          }
+        },
+        "required": [
+          "id",
+          "exam_id",
+          "job_id",
+          "title",
+          "status",
+          "question_format",
+          "options_count",
+          "wrong_answer_penalty",
+          "allow_blank",
+          "requested_question_count",
+          "difficulty",
+          "use_past_exam_style",
+          "selected_topic_ids",
+          "time_limit_minutes",
+          "started_at",
+          "submitted_at",
+          "elapsed_seconds",
+          "correct_count",
+          "wrong_count",
+          "blank_count",
+          "raw_score",
+          "net_score",
+          "percentage",
+          "created_at",
+          "updated_at",
+          "questions"
+        ],
+        "title": "SimulationPlayerDetail",
+        "type": "object"
+      },
+      "SimulationQuestionPlayer": {
+        "description": "Sanitized question projection exposed before simulation completion (zero answer leakage).\n\nAttributes:\n    id (UUID): Simulation question UUID.\n    topic_id (UUID | None): Linked syllabus topic UUID.\n    topic_title_snapshot (str): Immutable topic title snapshot.\n    order_index (int): Zero-based question order inside the simulation.\n    question_type (QuestionFormatLiteral): ``multiple_choice`` or ``true_false``.\n    difficulty (ConcreteDifficultyLiteral): Question difficulty level.\n    stem (str): Complete question stem in Markdown/LaTeX.\n    options (list[SimulationOptionPlayer]): Sanitized options without explanations.\n    selected_answer (str | None): Current student selection or ``None``.\n    flagged_for_review (bool): Current review flag.",
+        "properties": {
+          "difficulty": {
+            "enum": [
+              "easy",
+              "medium",
+              "hard"
+            ],
+            "title": "Difficulty",
+            "type": "string"
+          },
+          "flagged_for_review": {
+            "title": "Flagged For Review",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/SimulationOptionPlayer"
+            },
+            "title": "Options",
+            "type": "array"
+          },
+          "order_index": {
+            "title": "Order Index",
+            "type": "integer"
+          },
+          "question_type": {
+            "enum": [
+              "multiple_choice",
+              "true_false"
+            ],
+            "title": "Question Type",
+            "type": "string"
+          },
+          "selected_answer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Selected Answer"
+          },
+          "stem": {
+            "title": "Stem",
+            "type": "string"
+          },
+          "topic_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topic Id"
+          },
+          "topic_title_snapshot": {
+            "title": "Topic Title Snapshot",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "topic_id",
+          "topic_title_snapshot",
+          "order_index",
+          "question_type",
+          "difficulty",
+          "stem",
+          "options",
+          "selected_answer",
+          "flagged_for_review"
+        ],
+        "title": "SimulationQuestionPlayer",
+        "type": "object"
+      },
+      "SimulationQuestionReview": {
+        "description": "Complete post-submission question projection with answers, score delta, and scholia.\n\nAttributes:\n    id (UUID): Simulation question UUID.\n    topic_id (UUID | None): Linked syllabus topic UUID.\n    topic_title_snapshot (str): Immutable topic title snapshot.\n    order_index (int): Zero-based question order inside the simulation.\n    question_type (QuestionFormatLiteral): ``multiple_choice`` or ``true_false``.\n    difficulty (ConcreteDifficultyLiteral): Question difficulty level.\n    stem (str): Complete question stem in Markdown/LaTeX.\n    options (list[SimulationOptionReview]): Full options including per-option explanations.\n    correct_answer (str): Official unique answer key.\n    general_scholium (str): Synthesized bibliographic commentary.\n    refinement_rounds (int): Number of critic/validator refinement loops used.\n    citations (list[QuestionCitationRead]): Verifiable bibliographic source citations.\n    selected_answer (str | None): Final immutable student selection or ``None``.\n    flagged_for_review (bool): Review flag state.\n    is_correct (bool | None): Grading outcome (``True``, ``False``, or ``None`` for blank).\n    score_delta (Decimal | None): Point contribution of this question.",
+        "properties": {
+          "citations": {
+            "items": {
+              "$ref": "#/components/schemas/QuestionCitationRead"
+            },
+            "title": "Citations",
+            "type": "array"
+          },
+          "correct_answer": {
+            "title": "Correct Answer",
+            "type": "string"
+          },
+          "difficulty": {
+            "enum": [
+              "easy",
+              "medium",
+              "hard"
+            ],
+            "title": "Difficulty",
+            "type": "string"
+          },
+          "flagged_for_review": {
+            "title": "Flagged For Review",
+            "type": "boolean"
+          },
+          "general_scholium": {
+            "title": "General Scholium",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_correct": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Correct"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/SimulationOptionReview"
+            },
+            "title": "Options",
+            "type": "array"
+          },
+          "order_index": {
+            "title": "Order Index",
+            "type": "integer"
+          },
+          "question_type": {
+            "enum": [
+              "multiple_choice",
+              "true_false"
+            ],
+            "title": "Question Type",
+            "type": "string"
+          },
+          "refinement_rounds": {
+            "title": "Refinement Rounds",
+            "type": "integer"
+          },
+          "score_delta": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score Delta"
+          },
+          "selected_answer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Selected Answer"
+          },
+          "stem": {
+            "title": "Stem",
+            "type": "string"
+          },
+          "topic_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topic Id"
+          },
+          "topic_title_snapshot": {
+            "title": "Topic Title Snapshot",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "topic_id",
+          "topic_title_snapshot",
+          "order_index",
+          "question_type",
+          "difficulty",
+          "stem",
+          "options",
+          "correct_answer",
+          "general_scholium",
+          "refinement_rounds",
+          "citations",
+          "selected_answer",
+          "flagged_for_review",
+          "is_correct",
+          "score_delta"
+        ],
+        "title": "SimulationQuestionReview",
+        "type": "object"
+      },
+      "SimulationReviewDetail": {
+        "description": "State-sensitive simulation detail exposed exclusively once ``status == 'completed'``.\n\nAttributes:\n    projection (Literal[\"review\"]): Discriminator marking post-submission review mode.\n    questions (list[SimulationQuestionReview]): Full questions with keys and verifiable scholia.",
+        "properties": {
+          "allow_blank": {
+            "title": "Allow Blank",
+            "type": "boolean"
+          },
+          "blank_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blank Count"
+          },
+          "correct_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correct Count"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "difficulty": {
+            "enum": [
+              "easy",
+              "medium",
+              "hard",
+              "mixed"
+            ],
+            "title": "Difficulty",
+            "type": "string"
+          },
+          "elapsed_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Elapsed Seconds"
+          },
+          "exam_id": {
+            "format": "uuid",
+            "title": "Exam Id",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "job_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Id"
+          },
+          "net_score": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Net Score"
+          },
+          "options_count": {
+            "title": "Options Count",
+            "type": "integer"
+          },
+          "percentage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Percentage"
+          },
+          "projection": {
+            "const": "review",
+            "default": "review",
+            "title": "Projection",
+            "type": "string"
+          },
+          "question_format": {
+            "enum": [
+              "multiple_choice",
+              "true_false"
+            ],
+            "title": "Question Format",
+            "type": "string"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/SimulationQuestionReview"
+            },
+            "title": "Questions",
+            "type": "array"
+          },
+          "raw_score": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raw Score"
+          },
+          "requested_question_count": {
+            "title": "Requested Question Count",
+            "type": "integer"
+          },
+          "selected_topic_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Selected Topic Ids",
+            "type": "array"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "status": {
+            "enum": [
+              "generating",
+              "ready",
+              "in_progress",
+              "completed",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "submitted_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submitted At"
+          },
+          "time_limit_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Limit Minutes"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "use_past_exam_style": {
+            "title": "Use Past Exam Style",
+            "type": "boolean"
+          },
+          "wrong_answer_penalty": {
+            "title": "Wrong Answer Penalty",
+            "type": "string"
+          },
+          "wrong_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wrong Count"
+          }
+        },
+        "required": [
+          "id",
+          "exam_id",
+          "job_id",
+          "title",
+          "status",
+          "question_format",
+          "options_count",
+          "wrong_answer_penalty",
+          "allow_blank",
+          "requested_question_count",
+          "difficulty",
+          "use_past_exam_style",
+          "selected_topic_ids",
+          "time_limit_minutes",
+          "started_at",
+          "submitted_at",
+          "elapsed_seconds",
+          "correct_count",
+          "wrong_count",
+          "blank_count",
+          "raw_score",
+          "net_score",
+          "percentage",
+          "created_at",
+          "updated_at",
+          "questions"
+        ],
+        "title": "SimulationReviewDetail",
+        "type": "object"
+      },
+      "SimulationSummaryRead": {
+        "description": "Canonical simulation summary returned in listings, creation, and start responses.\n\nAttributes:\n    id (UUID): Simulation UUID.\n    exam_id (UUID): Owning exam UUID.\n    job_id (UUID | None): Generation job UUID, if retained.\n    title (str): Simulation title.\n    status (SimulationStatusLiteral): Lifecycle status.\n    question_format (QuestionFormatLiteral): ``multiple_choice`` or ``true_false``.\n    options_count (int): Option count (``4`` or ``5``).\n    wrong_answer_penalty (Decimal): Penalty deducted per wrong ``true_false`` answer.\n    allow_blank (bool): Whether leaving questions unanswered is permitted.\n    requested_question_count (int): Configured question count.\n    difficulty (DifficultyLiteral): Configured difficulty mode.\n    use_past_exam_style (bool): Whether few-shot past exams were enabled.\n    selected_topic_ids (list[UUID]): Selected syllabus topic UUIDs.\n    time_limit_minutes (int | None): Optional timer limit in minutes.\n    started_at (datetime | None): Start timestamp in UTC.\n    submitted_at (datetime | None): Submission timestamp in UTC.\n    elapsed_seconds (int | None): Total elapsed seconds between start and submit.\n    correct_count (int | None): Correct answer count (populated when ``completed``).\n    wrong_count (int | None): Wrong answer count (populated when ``completed``).\n    blank_count (int | None): Blank answer count (populated when ``completed``).\n    raw_score (Decimal | None): Signed raw score (populated when ``completed``).\n    net_score (Decimal | None): Non-negative net score (populated when ``completed``).\n    percentage (Decimal | None): Accuracy percentage (populated when ``completed``).\n    created_at (datetime): Creation timestamp in UTC.\n    updated_at (datetime): Last update timestamp in UTC.",
+        "properties": {
+          "allow_blank": {
+            "title": "Allow Blank",
+            "type": "boolean"
+          },
+          "blank_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blank Count"
+          },
+          "correct_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correct Count"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "difficulty": {
+            "enum": [
+              "easy",
+              "medium",
+              "hard",
+              "mixed"
+            ],
+            "title": "Difficulty",
+            "type": "string"
+          },
+          "elapsed_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Elapsed Seconds"
+          },
+          "exam_id": {
+            "format": "uuid",
+            "title": "Exam Id",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "job_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Id"
+          },
+          "net_score": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Net Score"
+          },
+          "options_count": {
+            "title": "Options Count",
+            "type": "integer"
+          },
+          "percentage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Percentage"
+          },
+          "question_format": {
+            "enum": [
+              "multiple_choice",
+              "true_false"
+            ],
+            "title": "Question Format",
+            "type": "string"
+          },
+          "raw_score": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raw Score"
+          },
+          "requested_question_count": {
+            "title": "Requested Question Count",
+            "type": "integer"
+          },
+          "selected_topic_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Selected Topic Ids",
+            "type": "array"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "status": {
+            "enum": [
+              "generating",
+              "ready",
+              "in_progress",
+              "completed",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "submitted_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submitted At"
+          },
+          "time_limit_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Limit Minutes"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "use_past_exam_style": {
+            "title": "Use Past Exam Style",
+            "type": "boolean"
+          },
+          "wrong_answer_penalty": {
+            "title": "Wrong Answer Penalty",
+            "type": "string"
+          },
+          "wrong_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wrong Count"
+          }
+        },
+        "required": [
+          "id",
+          "exam_id",
+          "job_id",
+          "title",
+          "status",
+          "question_format",
+          "options_count",
+          "wrong_answer_penalty",
+          "allow_blank",
+          "requested_question_count",
+          "difficulty",
+          "use_past_exam_style",
+          "selected_topic_ids",
+          "time_limit_minutes",
+          "started_at",
+          "submitted_at",
+          "elapsed_seconds",
+          "correct_count",
+          "wrong_count",
+          "blank_count",
+          "raw_score",
+          "net_score",
+          "percentage",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "SimulationSummaryRead",
+        "type": "object"
       },
       "SyllabusReorderItem": {
         "description": "Single node repositioning instruction inside a batch syllabus reorder request.\n\nAttributes:\n    topic_id (UUID): Identifier of the syllabus topic to move/reorder.\n    parent_id (UUID | None): Target parent topic UUID (or ``None`` for root).\n    order_index (int): New non-negative sort position among target siblings.",
@@ -4055,6 +5375,165 @@
         ]
       }
     },
+    "/api/v1/exams/{exam_id}/simulations": {
+      "get": {
+        "description": "Return paginated simulation history for an owner-scoped exam.\n\nArgs:\n    exam_id (UUID): Owning exam UUID.\n    owner_id (CurrentUserId): Resolved local or authenticated owner UUID.\n    session (DbSession): Request-scoped async database session.\n    service (SimulationServiceDep): Domain simulation service.\n    page (int, optional): 1-based page index (``>= 1``). Defaults to ``1``.\n    page_size (int, optional): Items per page (``1..100``). Defaults to ``20``.\n\nReturns:\n    PaginatedResponse[SimulationSummaryRead]: Paginated simulation history cards.",
+        "operationId": "listSimulations",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "exam_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Exam Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Page Size",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedResponse_SimulationSummaryRead_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List paginated simulations for an exam",
+        "tags": [
+          "simulations"
+        ]
+      },
+      "post": {
+        "description": "Validate topic coverage (``RF-09``) and budget caps, then enqueue ``generate_simulation``.\n\nArgs:\n    exam_id (UUID): Owning exam UUID.\n    payload (SimulationCreate): Requested topics, question count, format, and difficulty.\n    owner_id (CurrentUserId): Resolved local or authenticated owner UUID.\n    session (DbSession): Request-scoped async database session.\n    service (SimulationServiceDep): Domain simulation service.\n    settings (AppSettingsDep): Runtime settings providing default job retry ceiling.\n\nReturns:\n    SimulationCreateResponse: Created ``simulation`` (``generating``) and ``job`` (``202``).",
+        "operationId": "createSimulation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "exam_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Exam Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SimulationCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimulationCreateResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Pre-validate bibliography coverage and enqueue simulation generation",
+        "tags": [
+          "simulations"
+        ]
+      }
+    },
     "/api/v1/exams/{exam_id}/syllabus": {
       "get": {
         "description": "Return the full nested syllabus tree enriched with direct and aggregated coverage metrics.\n\nArgs:\n    exam_id (UUID): Owning exam UUID.\n    owner_id (CurrentUserId): Resolved local or authenticated owner UUID.\n    session (DbSession): Request-scoped async database session.\n    syllabus_service (SyllabusServiceDep): Domain syllabus service.\n\nReturns:\n    list[SyllabusTopicNode]: Ordered root syllabus nodes with nested ``children``.",
@@ -4769,6 +6248,332 @@
         "summary": "List ordered agent execution traces for a job",
         "tags": [
           "jobs"
+        ]
+      }
+    },
+    "/api/v1/simulations/{simulation_id}": {
+      "delete": {
+        "description": "Delete an owner-scoped simulation and cascade all dependent records.\n\nArgs:\n    simulation_id (UUID): Target simulation UUID.\n    owner_id (CurrentUserId): Resolved local or authenticated owner UUID.\n    session (DbSession): Request-scoped async database session.\n    service (SimulationServiceDep): Domain simulation service.\n\nReturns:\n    Response: Empty ``204 No Content`` response on success.",
+        "operationId": "deleteSimulation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "simulation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Simulation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete a simulation and all its questions, citations, and answers",
+        "tags": [
+          "simulations"
+        ]
+      },
+      "get": {
+        "description": "Return leak-free player projection prior to submission or full review with scholia after.\n\nArgs:\n    simulation_id (UUID): Target simulation UUID.\n    owner_id (CurrentUserId): Resolved local or authenticated owner UUID.\n    session (DbSession): Request-scoped async database session.\n    service (SimulationServiceDep): Domain simulation service.\n\nReturns:\n    SimulationDetailRead: ``SimulationPlayerDetail`` or ``SimulationReviewDetail``.",
+        "operationId": "getSimulation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "simulation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Simulation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "discriminator": {
+                    "mapping": {
+                      "player": "#/components/schemas/SimulationPlayerDetail",
+                      "review": "#/components/schemas/SimulationReviewDetail"
+                    },
+                    "propertyName": "projection"
+                  },
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/SimulationPlayerDetail"
+                    },
+                    {
+                      "$ref": "#/components/schemas/SimulationReviewDetail"
+                    }
+                  ],
+                  "title": "Response Getsimulation"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get simulation detail with state-sensitive player or scholia review projection",
+        "tags": [
+          "simulations"
+        ]
+      }
+    },
+    "/api/v1/simulations/{simulation_id}/answers/{question_id}": {
+      "put": {
+        "description": "Idempotently persist an answer selection or review flag while ``in_progress``.\n\nArgs:\n    simulation_id (UUID): Target simulation UUID.\n    question_id (UUID): Target simulation question UUID.\n    payload (SimulationAnswerPut): Selected answer and review flag.\n    owner_id (CurrentUserId): Resolved local or authenticated owner UUID.\n    session (DbSession): Request-scoped async database session.\n    service (SimulationServiceDep): Domain simulation service.\n\nReturns:\n    SimulationAnswerRead: Persisted draft answer state.",
+        "operationId": "saveSimulationAnswer",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "simulation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Simulation Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "question_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Question Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SimulationAnswerPut"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimulationAnswerRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Save or update a student answer draft idempotently while in progress",
+        "tags": [
+          "simulations"
+        ]
+      }
+    },
+    "/api/v1/simulations/{simulation_id}/start": {
+      "post": {
+        "description": "Transition a ``ready`` simulation to ``in_progress`` and record ``started_at``.\n\nArgs:\n    simulation_id (UUID): Target simulation UUID.\n    owner_id (CurrentUserId): Resolved local or authenticated owner UUID.\n    session (DbSession): Request-scoped async database session.\n    service (SimulationServiceDep): Domain simulation service.\n\nReturns:\n    SimulationSummaryRead: Updated simulation record.",
+        "operationId": "startSimulation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "simulation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Simulation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimulationSummaryRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start a ready simulation (ready -> in_progress)",
+        "tags": [
+          "simulations"
+        ]
+      }
+    },
+    "/api/v1/simulations/{simulation_id}/submit": {
+      "post": {
+        "description": "Finalize the simulation (``in_progress -> completed``), lock answers, and return review.\n\nArgs:\n    simulation_id (UUID): Target simulation UUID.\n    owner_id (CurrentUserId): Resolved local or authenticated owner UUID.\n    session (DbSession): Request-scoped async database session.\n    service (SimulationServiceDep): Domain simulation service.\n\nReturns:\n    SimulationReviewDetail: Full graded review payload with verifiable scholia citations.",
+        "operationId": "submitSimulation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "simulation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Simulation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimulationReviewDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Submit an in-progress simulation, calculate scores, and unlock verifiable scholia",
+        "tags": [
+          "simulations"
         ]
       }
     },

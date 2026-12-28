@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from scholia.ai.embeddings.guard import EmbeddingConfigGuard
 from scholia.ai.embeddings.protocol import EmbeddingService
+from scholia.ai.llm.budget import BudgetGuard
 from scholia.ai.retrieval.protocol import VectorStore
 from scholia.core.config import Settings, get_settings
 from scholia.core.storage.local import LocalFilesystemStorage
@@ -19,6 +20,7 @@ from scholia.modules.exams.service import ExamService
 from scholia.modules.jobs.broker import JobEventBroker
 from scholia.modules.jobs.service import JobService
 from scholia.modules.past_questions.service import PastQuestionService
+from scholia.modules.simulations.service import SimulationService
 from scholia.modules.syllabus.service import SyllabusService
 
 
@@ -207,4 +209,25 @@ def get_past_question_service(
     return PastQuestionService(
         vector_store=vector_store,
         embedding_service=embedding_service,
+    )
+
+
+def get_simulation_service(
+    settings: Annotated[Settings, Depends(get_app_settings)],
+) -> SimulationService:
+    """Instantiate ``SimulationService`` wired with budget and embedding compatibility guards.
+
+    Args:
+        settings (Settings): Active runtime settings for daily spend caps and embedding checks.
+
+    Returns:
+        SimulationService: Simulation lifecycle, pre-validation, grading, and scholia service.
+    """
+    return SimulationService(
+        budget_guard=BudgetGuard(
+            daily_cap_usd=settings.max_daily_cost_usd,
+            job_cap_usd=settings.max_cost_usd_per_job,
+        ),
+        embedding_guard=EmbeddingConfigGuard(),
+        settings=settings,
     )
