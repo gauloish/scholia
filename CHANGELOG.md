@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.8.0](https://github.com/gauloish/scholia/compare/scholia-v0.7.0...scholia-v0.8.0) (2026-12-28)
+
+
+### Features
+
+* **ingestion:** implement hybrid pdf parser with triage and selective vlm fallback ([#17](https://github.com/gauloish/scholia/issues/17)) ([351d060](https://github.com/gauloish/scholia/commit/351d0601df4df9b2bb8625eede69f5c2abdef412))
+* **ingestion:** implement hybrid pdf parser, triage and vlm fallback ([54bccaf](https://github.com/gauloish/scholia/commit/54bccafba0540c8aacf5e84be2cc7d7c6f2cadb4))
+
 ## [0.7.0](https://github.com/gauloish/scholia/compare/scholia-v0.6.0...scholia-v0.7.0) (2026-12-28)
 
 
