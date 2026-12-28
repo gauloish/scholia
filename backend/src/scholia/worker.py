@@ -37,6 +37,7 @@ from scholia.modules.ingestion.pipelines.handlers import (
     build_ingest_syllabus_handler,
 )
 from scholia.modules.jobs.runner import JobHandler, JobWorker
+from scholia.modules.simulations.worker_handler import build_generate_simulation_handler
 
 
 def build_default_handlers(
@@ -62,8 +63,8 @@ def build_default_handlers(
             and ``ingest_past_exam`` extraction agents.
 
     Returns:
-        dict[JobType, JobHandler]: Mapping from ``JobType`` to async execution handler.
-            Simulation generation handler is registered in PR-12.
+        dict[JobType, JobHandler]: Mapping from ``JobType`` to async execution handler covering
+            all 5 canonical MVP job types.
     """
     handlers: dict[JobType, JobHandler] = {}
     if vector_store is not None and embedding_service is not None:
@@ -71,6 +72,12 @@ def build_default_handlers(
             vector_store=vector_store,
             embedding_service=embedding_service,
         )
+        if llm_gateway is not None:
+            handlers[JobType.GENERATE_SIMULATION] = build_generate_simulation_handler(
+                vector_store=vector_store,
+                embedding_service=embedding_service,
+                llm_gateway=llm_gateway,
+            )
         if storage is not None and parser is not None and llm_gateway is not None:
             deps = IngestionDependencies(
                 storage=storage,
