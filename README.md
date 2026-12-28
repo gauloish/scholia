@@ -1,71 +1,192 @@
 # Scholia
 
-Aplicação web agêntica para preparação em provas, vestibulares, concursos públicos e certificações técnicas orientada por **Spec-Driven Development (SDD)**.
+[![CI](https://github.com/gauloish/scholia/actions/workflows/ci.yml/badge.svg)](https://github.com/gauloish/scholia/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/gauloish/scholia?label=release)](https://github.com/gauloish/scholia/releases)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Python 3.12](https://img.shields.io/badge/python-3.12-3776AB.svg)](backend/pyproject.toml)
+[![React 19](https://img.shields.io/badge/react-19%20%7C%20TypeScript-61DAFB.svg)](frontend/package.json)
 
-O **Scholia** unifica quatro pilares em um ciclo fechado de estudo verificável:
+**Scholia** *(em referência aos escólios — anotações e comentários críticos à margem de textos clássicos)* é uma aplicação web agêntica para preparação de alto rigor em provas, vestibulares, concursos públicos e certificações técnicas, desenvolvida sob **Spec-Driven Development (SDD)**.
 
-1. **Ementa / Edital:** extração assistida e árvore hierárquica editável de disciplinas, tópicos e subtópicos.
-2. **Bibliografia:** ingestão com deduplicação SHA-256 e preservação de obra, capítulo, seção e página para escólios rastreáveis.
-3. **Provas Antigas:** extração atômica (1 questão completa por ponto vetorial) com suporte a gabarito embutido ou separado e curadoria leve.
-4. **Simulados com Escólios:** geração agêntica fundamentada estritamente na bibliografia indexada, revisão crítica automatizada, correção comentada alternativa por alternativa e métricas de desempenho por tópico.
+A plataforma unifica quatro pilares interdependentes em um ciclo fechado de estudo verificável:
 
----
-
-## Arquitetura e Stack Principal
-
-- **Backend:** Python 3.12 (`uv`), FastAPI, Pydantic v2, SQLAlchemy 2.0 async (`psycopg` v3), Alembic, Agno, LiteLLM (*in-process*), PyMuPDF + `pdfplumber`, Loguru, Ruff (incluindo regras `D` Google-style), `mypy --strict` e Pytest.
-- **Persistência e Assincronismo:** PostgreSQL 17 Alpine (relacional + fila de jobs `SKIP LOCKED` + `LISTEN/NOTIFY` → SSE), Qdrant local (collection única com busca híbrida denso + BM25 via RRF) e volume local CAS atrás de `StorageService`.
-- **Frontend:** React 19, TypeScript (`strict`), Vite, React Router v7, Tailwind CSS v4, shadcn/ui, TanStack Query, React Hook Form + Zod, Markdown + KaTeX, `@hey-api/openapi-ts`, Biome e Vitest.
-- **Execução Local Sem GPU:** empacotada via Docker Compose com bind em `127.0.0.1` e orçamento alvo de ≤ 2 GB RAM em repouso / ≤ 3,5 GB em pico.
+1. **Ementa / Edital (`Syllabus`):** importação assistida (com seleção de faixa de páginas) e árvore hierárquica editável de disciplinas, tópicos e subtópicos com validação anti-ciclo e limite de profundidade.
+2. **Bibliografia (`Bibliography`):** acervo de livros, apostilas, legislação e artigos com deduplicação SHA-256 em dois níveis e preservação de obra, capítulo, seção e página para lastro factual.
+3. **Provas Antigas (`Past Exams`):** extração atômica (1 questão completa por ponto vetorial) com suporte a gabarito embutido ou anexo (PDF/TXT/MD/CSV) e curadoria leve para calibração estilística (*few-shot*).
+4. **Simulados com Escólios (`Simulations & Scholia`):** geração agêntica fundamentada estritamente na bibliografia indexada, revisão crítica automatizada, player com Markdown/LaTeX (KaTeX), correção comentada alternativa por alternativa e métricas hierárquicas por tópico.
 
 ---
 
-## Pré-requisitos
+## Princípios e Diferenciais de Engenharia
 
-- **Docker** e **Docker Compose** (execução da stack completa).
-- **uv** (Python), **pnpm** (Node.js 22+) e **pre-commit** (desenvolvimento local).
-- **[Task (`go-task`)](https://taskfile.dev/)** para executar os atalhos padronizados definidos em `Taskfile.yml`.
+- **Política Estrita de Fundamentação (*Ground-Truth First*):** 100% das questões geradas exigem ao menos uma citação validada programaticamente e reforçada por trigger PostgreSQL (`BEFORE INSERT`) contra `document_chunks.id` do mesmo `exam_id`. Tópicos sem bibliografia ativa bloqueiam a geração (`422 insufficient_bibliography`).
+- **Orçamento de Hardware Sem GPU:** empacotada para execução 100% local via Docker Compose com bind restrito a `127.0.0.1` e teto de **≤ 2,0 GB de RAM em repouso** e **≤ 3,5 GB em pico**, sem modelos neurais locais em PyTorch/ONNX.
+- **Assincronismo Sem Serviços Extras:** fila persistente sobre PostgreSQL 17 (`SELECT ... FOR UPDATE SKIP LOCKED`), semáforo dedicado de ingestão (`WORKER_MAX_CONCURRENT_INGESTION_JOBS=1`), recuperação automática de jobs órfãos e streaming SSE via `LISTEN/NOTIFY` com conexão única por processo — dispensando Redis, Celery ou MinIO.
+- **Contrato Único OpenAPI Sem Drift:** o schema OpenAPI 3.1 exportado do FastAPI gera automaticamente tipos, cliente HTTP e hooks TanStack Query em `frontend/src/api/generated/`, validado no CI.
+- **CI Determinístico com Custo Zero (\$0):** toda a suíte de testes unitários e de integração roda sem chamadas reais a APIs de LLM/embeddings (com bloqueio global `autouse`), mantendo cobertura mínima de **≥ 80% no Backend** e **≥ 70% no Frontend**. Avaliações com APIs reais (DeepEval + Golden Dataset) ficam isoladas sob demanda (`task eval`).
+
+---
+
+## Arquitetura do Sistema
+
+```mermaid
+flowchart LR
+    UI["Frontend SPA (React 19 + Vite)"] -->|REST / SSE| API["Backend API (FastAPI)"]
+    API -->|JobEventBroker LISTEN| PG[("PostgreSQL 17")]
+    API -->|SQLAlchemy 2.0 Async| PG
+    API -->|StorageService CAS| FS[("Volume Local CAS")]
+    API -.->|Consultas / Purge| QD[("Qdrant Hibrido")]
+    WK["Worker Async (SKIP LOCKED)"] -->|Claim / Heartbeat / NOTIFY| PG
+    WK -->|Leitura / Derivados| FS
+    WK -->|Indexacao / Busca RRF| QD
+    WK -->|LLMGateway / Embeddings| LLM["Provedores LLM (LiteLLM in-process)"]
+```
+
+### Stack Tecnológica
+
+| Camada | Tecnologias Principais |
+| :--- | :--- |
+| **Backend** | Python 3.12 (`uv`), FastAPI, Pydantic v2, SQLAlchemy 2.0 async (`psycopg` v3), Alembic, Loguru, Ruff (`D` Google-style), `mypy --strict`, Pytest |
+| **Persistência e Busca** | PostgreSQL 17 Alpine (relacional + fila `SKIP LOCKED` + `LISTEN/NOTIFY`), Qdrant (vetores densos + BM25 esparso com `Fusion.RRF`), Storage CAS atrás de `StorageService` |
+| **Camada Agêntica e IA** | Agno, LiteLLM (*in-process*, roteamento por tiers `fast`/`strong`/`critic`/`vision`), governança de orçamento USD, cache determinístico em banco e DeepEval offline |
+| **Frontend** | React 19, TypeScript (`strict`), Vite, React Router v7, Tailwind CSS v4, shadcn/ui, TanStack Query v5, React Hook Form + Zod, Markdown + KaTeX, `@hey-api/openapi-ts`, Biome, Vitest |
+
+---
+
+## Status do Desenvolvimento (MVP)
+
+O desenvolvimento segue o roadmap orientado a PRs atômicas descrito em [08-implementation-roadmap.md](docs/specs/08-implementation-roadmap.md).
+
+| Marco | Escopo | Progresso | Status |
+| :--- | :--- | :---: | :--- |
+| **M0** | Fundação, Infraestrutura Docker, Governança CI e `release-please` (`PR-01`–`PR-03`) | 3 / 3 | Concluído |
+| **M1** | Jobs `SKIP LOCKED` + SSE `LISTEN/NOTIFY`, Exames, Ementa Hierárquica e Documentos/GC (`PR-04`–`PR-06`) | 3 / 3 | Concluído |
+| **M2** | `LLMGateway`/Custos, Qdrant Híbrido, Parser Híbrido de PDF e Pipelines de Ingestão (`PR-07`–`PR-10`) | 0 / 4 | Próximo marco |
+| **M3** | Workflow Agêntico Gerador/Crítico, Simulados com Escólios e Analytics Backend (`PR-11`–`PR-13`) | 0 / 3 | Planejado |
+| **M4** | Interface Web Completa React SPA (Dashboard, Ementa, Acervo, Player, Escólios, Analytics) (`PR-14`–`PR-17`) | 0 / 4 | Planejado |
+| **M5** | Suíte Offline DeepEval (Golden Dataset), Hardening E2E e Validação de RAM (`PR-18`–`PR-19`) | 0 / 2 | Planejado |
 
 ---
 
 ## Início Rápido
 
+### Pré-requisitos
+
+- **Docker** e **Docker Compose** (execução completa da stack isolada).
+- **uv** (Python 3.12), **pnpm 10** (Node.js 22+) e **pre-commit** (desenvolvimento local e checks).
+- **[Task (`go-task`)](https://taskfile.dev/)** para os atalhos padronizados em [Taskfile.yml](Taskfile.yml).
+
+### 1. Configuração e Execução com Docker Compose
+
 ```bash
-# 1. Crie o arquivo de variáveis locais a partir do template canônico
+# 1. Clone o repositório
+git clone https://github.com/gauloish/scholia.git
+cd scholia
+
+# 2. Crie o arquivo .env a partir do template canônico
 cp .env.example .env
-# Preencha POSTGRES_PASSWORD e as chaves de API correspondentes aos modelos ativos
+# Edite .env definindo POSTGRES_PASSWORD e as chaves de API dos modelos ativos
 
-# 2. Instale os hooks locais de pre-commit e commit-msg
-pre-commit install --hook-type pre-commit --hook-type commit-msg
-
-# 3. Suba a stack local (a partir da PR-02)
+# 3. Suba toda a stack local (PostgreSQL, Qdrant, API, Worker e Frontend)
 task up
+
+# 4. Aplique as migrações Alembic no banco local
+task migrate
 ```
 
-### Comandos Padronizados (`Taskfile.yml`)
+### Serviços Locais (Bind `127.0.0.1`)
+
+| Serviço | URL Local | Finalidade |
+| :--- | :--- | :--- |
+| **Frontend SPA** | `http://localhost:5173` | Interface web React (Vite dev server) |
+| **Backend API (Swagger)** | `http://localhost:8000/docs` | Documentação interativa OpenAPI 3.1 (`/api/v1/...`) |
+| **Health Check** | `http://localhost:8000/api/v1/health` | Diagnóstico de saúde da API e dependências |
+| **Qdrant Dashboard** | `http://localhost:6333/dashboard` | Inspeção local da collection vetorial |
+
+### 2. Desenvolvimento Local e Qualidade
+
+```bash
+# Instale os hooks locais de pre-commit e commit-msg (Conventional Commits)
+pre-commit install --hook-type pre-commit --hook-type commit-msg
+
+# Instale as dependências locais de backend e frontend
+uv --directory backend sync --locked --dev
+pnpm --dir frontend install --frozen-lockfile
+
+# Execute os checks estáticos, verificação de contrato OpenAPI e testes
+task check
+task openapi:check
+task test
+```
+
+### Comandos Padronizados ([Taskfile.yml](Taskfile.yml))
 
 | Comando | Finalidade |
 | :--- | :--- |
-| `task up` / `task down` | Sobe ou encerra os contêineres Docker locais mantendo volumes. |
-| `task migrate` | Aplica migrações Alembic pendentes no PostgreSQL. |
-| `task check` | Executa Ruff (lint/format/docstrings), `mypy --strict`, Biome e `tsc --noEmit`. |
-| `task openapi:sync` | Exporta `openapi.json` do FastAPI e regenera o client TypeScript em `frontend/src/api/generated/`. |
-| `task openapi:check` | Valida que não há drift entre o contrato FastAPI e o client TypeScript gerado. |
-| `task test` | Executa as suítes determinísticas (\$0) de Backend (≥ 80% cobertura) e Frontend (≥ 70%). |
-| `task eval` | Executa manualmente a suíte offline de avaliação de IA (DeepEval + Golden Dataset). |
+| `task up` / `task down` | Sobe ou encerra os contêineres Docker preservando volumes persistentes. |
+| `task logs` | Acompanha os logs de todos os serviços do Docker Compose. |
+| `task migrate` | Aplica migrações Alembic pendentes (`alembic upgrade head`). |
+| `task check` | Executa Ruff (lint/format/docstrings `D`), `mypy --strict`, Biome e `tsc --noEmit`. |
+| `task format` | Aplica formatação automática no backend (Ruff) e frontend (Biome). |
+| `task openapi:sync` | Exporta `backend/openapi.json` e regenera `frontend/src/api/generated/`. |
+| `task openapi:check` | Falha se houver qualquer drift entre o FastAPI e o client TypeScript gerado. |
+| `task test` | Executa Pytest (≥ 80% cobertura) e Vitest (≥ 70% cobertura) com custo \$0. |
+| `task eval` | Executa manualmente a suíte offline DeepEval (`uv --group eval`) contra APIs reais. |
+
+---
+
+## Estrutura do Monorepo
+
+```text
+scholia/
+├── AGENTS.md                        # Contrato operacional permanente e invariantes arquiteturais
+├── LICENSE                          # Licença MIT
+├── Taskfile.yml                     # Automação padronizada (check, test, openapi, docker)
+├── docker-compose.yml               # Stack local completa (bind 127.0.0.1, mem_limit)
+├── docs/specs/                      # Especificações vivas (01-08) — Single Source of Truth
+├── backend/
+│   ├── alembic/                     # Migrações PostgreSQL 17 (SQLAlchemy 2.0 async)
+│   ├── scripts/export_openapi.py    # Exportador determinístico de OpenAPI 3.1
+│   ├── src/scholia/
+│   │   ├── core/                    # Config fail-fast, Loguru redaction, RFC 9457, Storage CAS
+│   │   ├── db/                      # Engine async e modelos SQLAlchemy centralizados
+│   │   ├── modules/                 # Monólito modular (exams, syllabus, documents, jobs, ...)
+│   │   └── ai/                      # Fronteiras Protocol para LLM, embeddings, RAG e agentes
+│   └── tests/                       # Fakes determinísticos, unitários e integração Postgres 17
+└── frontend/
+    └── src/
+        ├── api/                     # Client RFC 9457 e código autogerado (@hey-api/openapi-ts)
+        ├── app/                     # Shell React Router v7 e QueryClientProvider
+        ├── components/              # Primitivos shadcn/ui e componentes compartilhados
+        └── features/                # Módulos de UI por domínio
+```
 
 ---
 
 ## Documentação e Especificações (Single Source of Truth)
 
-Todas as decisões arquiteturais, schemas, contratos e o plano de PRs do MVP estão versionados no repositório:
+Todas as decisões de produto, arquitetura, schema de banco, contratos REST/SSE e governança são versionadas e mantidas sincronizadas com a branch `main`:
 
-- [AGENTS.md](AGENTS.md) — contrato operacional permanente do repositório.
-- [01 — Requisitos de Produto (PRD)](docs/specs/01-product-requirements.md)
-- [02 — Arquitetura do Sistema e Catálogo `.env`](docs/specs/02-system-architecture.md)
-- [03 — Modelo de Dados, Storage e Jobs/SSE](docs/specs/03-data-storage-and-async.md)
-- [04 — Contrato REST/SSE, OpenAPI-TS e Frontend](docs/specs/04-api-and-frontend-contract.md)
-- [05 — Ingestão de PDFs, Chunking e RAG no Qdrant](docs/specs/05-ingestion-and-rag.md)
-- [06 — Camada Agêntica (Agno), LiteLLM e Observabilidade](docs/specs/06-agentic-architecture-and-llm-ops.md)
-- [07 — Governança de Engenharia, CI/CD e Testes](docs/specs/07-engineering-governance-and-testing.md)
-- [08 — Roadmap do MVP Orientado a PRs](docs/specs/08-implementation-roadmap.md)
+- [AGENTS.md](AGENTS.md) — regras operacionais permanentes, política de idiomas e invariantes arquiteturais.
+- [01 — Requisitos de Produto (PRD)](docs/specs/01-product-requirements.md) — escopo MVP vs. pós-MVP, requisitos `RF-01`–`RF-15` e `RNF-01`–`RNF-11`.
+- [02 — Arquitetura do Sistema](docs/specs/02-system-architecture.md) — topologia Docker, orçamento de RAM, os 5 `Protocol`s e catálogo mestre `.env`.
+- [03 — Dados, Storage e Assincronismo](docs/specs/03-data-storage-and-async.md) — DDL PostgreSQL, CAS + deduplicação 2 níveis, worker `SKIP LOCKED` e SSE `LISTEN/NOTIFY`.
+- [04 — Contrato da API e Frontend](docs/specs/04-api-and-frontend-contract.md) — endpoints REST/SSE, erros RFC 9457, OpenAPI-TS e mapa de telas React.
+- [05 — Ingestão Híbrida e RAG](docs/specs/05-ingestion-and-rag.md) — parser híbrido, triagem seletiva VLM, chunking e Qdrant híbrido (RRF).
+- [06 — Arquitetura Agêntica e LLM Ops](docs/specs/06-agentic-architecture-and-llm-ops.md) — workflow Agno, loop Gerador/Crítico, `LLMGateway`, custos, cache e traces.
+- [07 — Governança, CI/CD e Testes](docs/specs/07-engineering-governance-and-testing.md) — GitHub Flow, `release-please`, `code-docs`, fakes de teste e DeepEval.
+- [08 — Roadmap do MVP](docs/specs/08-implementation-roadmap.md) — plano incremental de M0 a M5 em 19 PRs atômicas.
+
+---
+
+## Governança e Contribuição
+
+- **Fluxo de Branches:** GitHub Flow sobre `main`, integrado via Pull Request com **Create a merge commit** (`--no-ff`) e preenchimento obrigatório do template [`.github/pull_request_template.md`](.github/pull_request_template.md).
+- **Commits e Releases:** mensagens em inglês seguindo **Conventional Commits** com commits atômicos por camada; versionamento SemVer/ZeroVer e [CHANGELOG.md](CHANGELOG.md) automatizados via `release-please`.
+- **Qualidade Obrigatória:** todas as PRs devem passar em `task check`, `task openapi:check` e `task test` no CI.
+
+---
+
+## Licença
+
+Distribuído sob a licença **MIT**. Consulte o arquivo [LICENSE](LICENSE) para mais detalhes.
