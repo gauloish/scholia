@@ -151,7 +151,6 @@ class SyllabusRepository:
             session (AsyncSession): Active database session.
             topic (SyllabusTopic): Loaded ORM instance to delete.
         """
-        # NOTE: Qdrant syllabus vector synchronization/purge is wired in PR-08.
         await session.delete(topic)
         await session.flush()
 

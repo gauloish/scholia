@@ -2,12 +2,21 @@
 
 from __future__ import annotations
 
+from collections import deque
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from scholia.ai.embeddings.protocol import EmbeddingService, UsageContext
+from scholia.ai.embeddings.reindex import (
+    build_syllabus_vector_point,
+    format_syllabus_topic_text,
+)
+from scholia.ai.embeddings.sparse_bm25 import SparseBM25Encoder
+from scholia.ai.retrieval.protocol import VectorStore
 from scholia.core.errors import InvalidStateTransitionError, ResourceNotFoundError
 from scholia.db.base import utc_now
+from scholia.db.models.exam import SyllabusTopic
 from scholia.modules.exams.repository import ExamRepository
 from scholia.modules.syllabus.repository import SyllabusRepository
 from scholia.modules.syllabus.schemas import (
@@ -29,19 +38,68 @@ class SyllabusService:
         *,
         syllabus_repository: SyllabusRepository | None = None,
         exam_repository: ExamRepository | None = None,
+        vector_store: VectorStore | None = None,
+        embedding_service: EmbeddingService | None = None,
+        sparse_encoder: SparseBM25Encoder | None = None,
     ) -> None:
-        """Initialize the syllabus service with exam ownership and topic repositories.
+        """Initialize the syllabus service with exam ownership, topic repos, and vector boundaries.
 
         Args:
             syllabus_repository (SyllabusRepository | None, optional): Topic repository override.
                 Defaults to a fresh ``SyllabusRepository``.
             exam_repository (ExamRepository | None, optional): Exam repository override used to
                 verify ``owner_id`` isolation. Defaults to a fresh ``ExamRepository``.
+            vector_store (VectorStore | None, optional): Optional vector store boundary for
+                syllabus topic indexing and subtree purge post-commit.
+            embedding_service (EmbeddingService | None, optional): Optional dense embedder used
+                to upsert manual/edited syllabus topics when paired with ``vector_store``.
+            sparse_encoder (SparseBM25Encoder | None, optional): Deterministic BM25 sparse
+                encoder. Defaults to ``SparseBM25Encoder()``.
         """
         self._syllabus_repo = (
             syllabus_repository if syllabus_repository is not None else SyllabusRepository()
         )
         self._exam_repo = exam_repository if exam_repository is not None else ExamRepository()
+        self._vector_store = vector_store
+        self._embedding_service = embedding_service
+        self._sparse_encoder = sparse_encoder if sparse_encoder is not None else SparseBM25Encoder()
+
+    async def _sync_topic_vector(
+        self,
+        *,
+        owner_id: UUID,
+        topic: SyllabusTopic,
+    ) -> None:
+        """Upsert or patch the topic vector point in Qdrant post-commit when boundaries exist."""
+        if self._vector_store is None:
+            return
+        if self._embedding_service is not None:
+            text = format_syllabus_topic_text(
+                code=topic.code,
+                title=topic.title,
+                description=topic.description,
+            )
+            dense = await self._embedding_service.embed_query(
+                text,
+                context=UsageContext(
+                    owner_id=owner_id,
+                    exam_id=topic.exam_id,
+                    job_id=None,
+                    agent_role="embedding",
+                ),
+            )
+            point = build_syllabus_vector_point(
+                owner_id=owner_id,
+                topic=topic,
+                dense_vector=dense,
+                sparse_encoder=self._sparse_encoder,
+            )
+            await self._vector_store.upsert_points([point])
+        else:
+            await self._vector_store.update_payload(
+                [topic.id],
+                {"title": topic.title, "code": topic.code},
+            )
 
     async def _require_owned_exam(
         self,
@@ -149,8 +207,9 @@ class SyllabusService:
             order_index=order_index,
             depth=depth,
         )
-        # NOTE: Qdrant topic embedding upsert is wired in PR-08.
         await session.commit()
+        if self._vector_store is not None and self._embedding_service is not None:
+            await self._sync_topic_vector(owner_id=owner_id, topic=topic)
         return SyllabusTopicRead.model_validate(topic)
 
     async def update_topic(
@@ -215,8 +274,11 @@ class SyllabusService:
 
         target.updated_at = now
         await session.flush()
-        # NOTE: Qdrant topic vector refresh is wired in PR-08.
         await session.commit()
+        if self._vector_store is not None and (
+            {"code", "title", "description"} & data.model_fields_set
+        ):
+            await self._sync_topic_vector(owner_id=owner_id, topic=target)
         return SyllabusTopicRead.model_validate(target)
 
     async def reorder_topics(
@@ -323,5 +385,25 @@ class SyllabusService:
                 f"Syllabus topic '{topic_id}' was not found in exam '{exam_id}'."
             )
 
+        subtree_ids: list[UUID] = [topic.id]
+        if self._vector_store is not None:
+            all_topics = await self._syllabus_repo.list_topics_for_exam(
+                session,
+                exam_id=exam_id,
+            )
+            children_by_parent: dict[UUID | None, list[UUID]] = {}
+            for node in all_topics:
+                children_by_parent.setdefault(node.parent_id, []).append(node.id)
+            queue: deque[UUID] = deque([topic.id])
+            collected: list[UUID] = []
+            while queue:
+                current = queue.popleft()
+                collected.append(current)
+                queue.extend(children_by_parent.get(current, []))
+            subtree_ids = collected
+
         await self._syllabus_repo.delete_topic(session, topic=topic)
         await session.commit()
+
+        if self._vector_store is not None:
+            await self._vector_store.delete_by_point_ids(subtree_ids)
