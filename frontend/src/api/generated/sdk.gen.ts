@@ -55,6 +55,12 @@ import type {
   UpdatePastQuestionData,
   UpdatePastQuestionResponse,
   UpdatePastQuestionError,
+  ListSimulationsData,
+  ListSimulationsResponse,
+  ListSimulationsError,
+  CreateSimulationData,
+  CreateSimulationResponse,
+  CreateSimulationError,
   GetSyllabusTreeData,
   GetSyllabusTreeResponse,
   GetSyllabusTreeError,
@@ -88,6 +94,21 @@ import type {
   ListJobTracesData,
   ListJobTracesResponse,
   ListJobTracesError,
+  DeleteSimulationData,
+  DeleteSimulationResponse,
+  DeleteSimulationError,
+  GetSimulationData,
+  GetSimulationResponse,
+  GetSimulationError,
+  SaveSimulationAnswerData,
+  SaveSimulationAnswerResponse,
+  SaveSimulationAnswerError,
+  StartSimulationData,
+  StartSimulationResponse,
+  StartSimulationError,
+  SubmitSimulationData,
+  SubmitSimulationResponse,
+  SubmitSimulationError,
   ReindexEmbeddingsData,
   ReindexEmbeddingsResponse,
   ReindexEmbeddingsError,
@@ -578,6 +599,66 @@ export const updatePastQuestion = <ThrowOnError extends boolean = false>(
 };
 
 /**
+ * List paginated simulations for an exam
+ * Return paginated simulation history for an owner-scoped exam.
+ *
+ * Args:
+ * exam_id (UUID): Owning exam UUID.
+ * owner_id (CurrentUserId): Resolved local or authenticated owner UUID.
+ * session (DbSession): Request-scoped async database session.
+ * service (SimulationServiceDep): Domain simulation service.
+ * page (int, optional): 1-based page index (``>= 1``). Defaults to ``1``.
+ * page_size (int, optional): Items per page (``1..100``). Defaults to ``20``.
+ *
+ * Returns:
+ * PaginatedResponse[SimulationSummaryRead]: Paginated simulation history cards.
+ */
+export const listSimulations = <ThrowOnError extends boolean = false>(
+  options: Options<ListSimulationsData, ThrowOnError>,
+) => {
+  return (options.client ?? _heyApiClient).get<
+    ListSimulationsResponse,
+    ListSimulationsError,
+    ThrowOnError
+  >({
+    url: "/api/v1/exams/{exam_id}/simulations",
+    ...options,
+  });
+};
+
+/**
+ * Pre-validate bibliography coverage and enqueue simulation generation
+ * Validate topic coverage (``RF-09``) and budget caps, then enqueue ``generate_simulation``.
+ *
+ * Args:
+ * exam_id (UUID): Owning exam UUID.
+ * payload (SimulationCreate): Requested topics, question count, format, and difficulty.
+ * owner_id (CurrentUserId): Resolved local or authenticated owner UUID.
+ * session (DbSession): Request-scoped async database session.
+ * service (SimulationServiceDep): Domain simulation service.
+ * settings (AppSettingsDep): Runtime settings providing default job retry ceiling.
+ *
+ * Returns:
+ * SimulationCreateResponse: Created ``simulation`` (``generating``) and ``job`` (``202``).
+ */
+export const createSimulation = <ThrowOnError extends boolean = false>(
+  options: Options<CreateSimulationData, ThrowOnError>,
+) => {
+  return (options.client ?? _heyApiClient).post<
+    CreateSimulationResponse,
+    CreateSimulationError,
+    ThrowOnError
+  >({
+    url: "/api/v1/exams/{exam_id}/simulations",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options?.headers,
+    },
+  });
+};
+
+/**
  * Get nested syllabus topic tree with bibliographic coverage counts
  * Return the full nested syllabus tree enriched with direct and aggregated coverage metrics.
  *
@@ -869,6 +950,142 @@ export const listJobTraces = <ThrowOnError extends boolean = false>(
     ThrowOnError
   >({
     url: "/api/v1/jobs/{job_id}/traces",
+    ...options,
+  });
+};
+
+/**
+ * Delete a simulation and all its questions, citations, and answers
+ * Delete an owner-scoped simulation and cascade all dependent records.
+ *
+ * Args:
+ * simulation_id (UUID): Target simulation UUID.
+ * owner_id (CurrentUserId): Resolved local or authenticated owner UUID.
+ * session (DbSession): Request-scoped async database session.
+ * service (SimulationServiceDep): Domain simulation service.
+ *
+ * Returns:
+ * Response: Empty ``204 No Content`` response on success.
+ */
+export const deleteSimulation = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteSimulationData, ThrowOnError>,
+) => {
+  return (options.client ?? _heyApiClient).delete<
+    DeleteSimulationResponse,
+    DeleteSimulationError,
+    ThrowOnError
+  >({
+    url: "/api/v1/simulations/{simulation_id}",
+    ...options,
+  });
+};
+
+/**
+ * Get simulation detail with state-sensitive player or scholia review projection
+ * Return leak-free player projection prior to submission or full review with scholia after.
+ *
+ * Args:
+ * simulation_id (UUID): Target simulation UUID.
+ * owner_id (CurrentUserId): Resolved local or authenticated owner UUID.
+ * session (DbSession): Request-scoped async database session.
+ * service (SimulationServiceDep): Domain simulation service.
+ *
+ * Returns:
+ * SimulationDetailRead: ``SimulationPlayerDetail`` or ``SimulationReviewDetail``.
+ */
+export const getSimulation = <ThrowOnError extends boolean = false>(
+  options: Options<GetSimulationData, ThrowOnError>,
+) => {
+  return (options.client ?? _heyApiClient).get<
+    GetSimulationResponse,
+    GetSimulationError,
+    ThrowOnError
+  >({
+    url: "/api/v1/simulations/{simulation_id}",
+    ...options,
+  });
+};
+
+/**
+ * Save or update a student answer draft idempotently while in progress
+ * Idempotently persist an answer selection or review flag while ``in_progress``.
+ *
+ * Args:
+ * simulation_id (UUID): Target simulation UUID.
+ * question_id (UUID): Target simulation question UUID.
+ * payload (SimulationAnswerPut): Selected answer and review flag.
+ * owner_id (CurrentUserId): Resolved local or authenticated owner UUID.
+ * session (DbSession): Request-scoped async database session.
+ * service (SimulationServiceDep): Domain simulation service.
+ *
+ * Returns:
+ * SimulationAnswerRead: Persisted draft answer state.
+ */
+export const saveSimulationAnswer = <ThrowOnError extends boolean = false>(
+  options: Options<SaveSimulationAnswerData, ThrowOnError>,
+) => {
+  return (options.client ?? _heyApiClient).put<
+    SaveSimulationAnswerResponse,
+    SaveSimulationAnswerError,
+    ThrowOnError
+  >({
+    url: "/api/v1/simulations/{simulation_id}/answers/{question_id}",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options?.headers,
+    },
+  });
+};
+
+/**
+ * Start a ready simulation (ready -> in_progress)
+ * Transition a ``ready`` simulation to ``in_progress`` and record ``started_at``.
+ *
+ * Args:
+ * simulation_id (UUID): Target simulation UUID.
+ * owner_id (CurrentUserId): Resolved local or authenticated owner UUID.
+ * session (DbSession): Request-scoped async database session.
+ * service (SimulationServiceDep): Domain simulation service.
+ *
+ * Returns:
+ * SimulationSummaryRead: Updated simulation record.
+ */
+export const startSimulation = <ThrowOnError extends boolean = false>(
+  options: Options<StartSimulationData, ThrowOnError>,
+) => {
+  return (options.client ?? _heyApiClient).post<
+    StartSimulationResponse,
+    StartSimulationError,
+    ThrowOnError
+  >({
+    url: "/api/v1/simulations/{simulation_id}/start",
+    ...options,
+  });
+};
+
+/**
+ * Submit an in-progress simulation, calculate scores, and unlock verifiable scholia
+ * Finalize the simulation (``in_progress -> completed``), lock answers, and return review.
+ *
+ * Args:
+ * simulation_id (UUID): Target simulation UUID.
+ * owner_id (CurrentUserId): Resolved local or authenticated owner UUID.
+ * session (DbSession): Request-scoped async database session.
+ * service (SimulationServiceDep): Domain simulation service.
+ *
+ * Returns:
+ * SimulationReviewDetail: Full graded review payload with verifiable scholia citations.
+ */
+export const submitSimulation = <ThrowOnError extends boolean = false>(
+  options: Options<SubmitSimulationData, ThrowOnError>,
+) => {
+  return (options.client ?? _heyApiClient).post<
+    SubmitSimulationResponse,
+    SubmitSimulationError,
+    ThrowOnError
+  >({
+    url: "/api/v1/simulations/{simulation_id}/submit",
     ...options,
   });
 };
