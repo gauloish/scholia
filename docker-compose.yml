@@ -32,7 +32,8 @@ services:
     restart: unless-stopped
     environment:
       QDRANT__STORAGE__ON_DISK_PAYLOAD: "true"
-      QDRANT__SERVICE__API_KEY: ${QDRANT_API_KEY:-}
+      # Passing an empty QDRANT__SERVICE__API_KEY enables mandatory auth in Qdrant;
+      # keep unset for local 127.0.0.1-only Compose unless securing with a non-empty key.
     ports:
       - "127.0.0.1:6333:6333"
     volumes:
@@ -97,6 +98,8 @@ services:
       postgres:
         condition: service_healthy
       qdrant:
+        condition: service_healthy
+      backend:
         condition: service_healthy
     mem_limit: 1024m
     networks:

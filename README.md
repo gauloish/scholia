@@ -55,16 +55,18 @@ flowchart LR
 
 ## Status do Desenvolvimento (MVP)
 
-O desenvolvimento segue o roadmap orientado a PRs atômicas descrito em [08-implementation-roadmap.md](docs/specs/08-implementation-roadmap.md).
+Todos os marcos do MVP planejados em [08-implementation-roadmap.md](docs/specs/08-implementation-roadmap.md) foram entregues em 19 PRs atômicas:
 
 | Marco | Escopo | Progresso | Status |
 | :--- | :--- | :---: | :--- |
 | **M0** | Fundação, Infraestrutura Docker, Governança CI e `release-please` (`PR-01`–`PR-03`) | 3 / 3 | Concluído |
 | **M1** | Jobs `SKIP LOCKED` + SSE `LISTEN/NOTIFY`, Exames, Ementa Hierárquica e Documentos/GC (`PR-04`–`PR-06`) | 3 / 3 | Concluído |
-| **M2** | `LLMGateway`/Custos, Qdrant Híbrido, Parser Híbrido de PDF e Pipelines de Ingestão (`PR-07`–`PR-10`) | 0 / 4 | Próximo marco |
-| **M3** | Workflow Agêntico Gerador/Crítico, Simulados com Escólios e Analytics Backend (`PR-11`–`PR-13`) | 0 / 3 | Planejado |
-| **M4** | Interface Web Completa React SPA (Dashboard, Ementa, Acervo, Player, Escólios, Analytics) (`PR-14`–`PR-17`) | 0 / 4 | Planejado |
-| **M5** | Suíte Offline DeepEval (Golden Dataset), Hardening E2E e Validação de RAM (`PR-18`–`PR-19`) | 0 / 2 | Planejado |
+| **M2** | `LLMGateway`/Custos, Qdrant Híbrido, Parser Híbrido de PDF e Pipelines de Ingestão (`PR-07`–`PR-10`) | 4 / 4 | Concluído |
+| **M3** | Workflow Agêntico Gerador/Crítico, Simulados com Escólios e Analytics Backend (`PR-11`–`PR-13`) | 3 / 3 | Concluído |
+| **M4** | Interface Web Completa React SPA (Dashboard, Ementa, Acervo, Player, Escólios, Analytics) (`PR-14`–`PR-17`) | 4 / 4 | Concluído |
+| **M5** | Suíte Offline DeepEval (Golden Dataset), Hardening E2E e Validação de RAM (`PR-18`–`PR-19`) | 2 / 2 | Concluído |
+
+> **Evolução Pós-MVP:** novas funcionalidades fora do escopo inicial nascem como propostas incrementais em `docs/specs/changes/NNN-<slug>.md` e mantêm as especificações vivas `01`–`07` sempre sincronizadas com `main`.
 
 ---
 
@@ -86,13 +88,23 @@ cd scholia
 # 2. Crie o arquivo .env a partir do template canônico
 cp .env.example .env
 # Edite .env definindo POSTGRES_PASSWORD e as chaves de API dos modelos ativos
+# (ex.: OPENAI_API_KEY e GEMINI_API_KEY; ou ajuste EMBEDDING_MODEL/LLM_MODEL_* para um único provedor)
 
-# 3. Suba toda a stack local (PostgreSQL, Qdrant, API, Worker e Frontend)
+# 3. Suba toda a stack local (PostgreSQL, Qdrant, API com migrations automáticas, Worker e Frontend)
 task up
-
-# 4. Aplique as migrações Alembic no banco local
-task migrate
 ```
+
+> **Inicialização Automática (`RNF-06`):** o contêiner `backend` executa automaticamente `alembic upgrade head`, registra/valida `system_embedding_config` e verifica a collection híbrida do Qdrant antes de aceitar tráfego; o `worker` aguarda o healthcheck do `backend` antes de iniciar o polling.
+
+### Variáveis Principais do `.env`
+
+| Variável | Descrição | Padrão no `.env.example` |
+| :--- | :--- | :--- |
+| `POSTGRES_PASSWORD` | Senha obrigatória do PostgreSQL local (usada também na `DATABASE_URL`). | `change-me-local-postgres-password` |
+| `OPENAI_API_KEY` / `GEMINI_API_KEY` / `ANTHROPIC_API_KEY` | Chaves dos provedores referenciados pelos modelos ativos (validadas *fail-fast* no startup). | *(vazio — preencher conforme modelos escolhidos)* |
+| `EMBEDDING_MODEL` / `EMBEDDING_DIMENSIONS` | Modelo e dimensionalidade de embeddings (ex.: `openai/text-embedding-3-small` + `1536` ou `gemini/gemini-embedding-001` + `768`). | `openai/text-embedding-3-small` / `1536` |
+| `LLM_MODEL_FAST` / `LLM_MODEL_STRONG` | Tiers de roteamento LiteLLM para extração/VLM (`fast`) e geração/crítica (`strong`). | `gemini/gemini-2.5-flash` / `gemini/gemini-2.5-pro` |
+| `MAX_COST_USD_PER_JOB` / `MAX_DAILY_COST_USD` | Tetos rígidos de gasto em USD verificados antes de cada etapa no worker (`429 budget_exceeded`). | `1.00` / `5.00` |
 
 ### Serviços Locais (Bind `127.0.0.1`)
 
@@ -100,8 +112,23 @@ task migrate
 | :--- | :--- | :--- |
 | **Frontend SPA** | `http://localhost:5173` | Interface web React (Vite dev server) |
 | **Backend API (Swagger)** | `http://localhost:8000/docs` | Documentação interativa OpenAPI 3.1 (`/api/v1/...`) |
-| **Health Check** | `http://localhost:8000/api/v1/health` | Diagnóstico de saúde da API e dependências |
+| **Health Check** | `http://localhost:8000/api/v1/health` | Diagnóstico de saúde da API, PostgreSQL, Qdrant e `embedding_config` |
 | **Qdrant Dashboard** | `http://localhost:6333/dashboard` | Inspeção local da collection vetorial |
+
+### Rotas da Interface Web (SPA)
+
+| Rota | Funcionalidade |
+| :--- | :--- |
+| `/` | Dashboard de exames (criação, edição, exclusão e acesso rápido) |
+| `/exams/:examId` | Visão geral do exame, estatísticas de acervo e atalhos |
+| `/exams/:examId/syllabus` | Importação assistida de edital (`page_range`) e editor manual da árvore |
+| `/exams/:examId/documents` | Central de bibliografia e provas antigas (deduplicação `409`, gabaritos e chunks) |
+| `/exams/:examId/past-questions` | Curadoria leve de questões de provas antigas (filtros, edição e `is_active`) |
+| `/exams/:examId/simulations/new` | Configurador de simulado com bloqueio visual de tópicos sem bibliografia |
+| `/simulations/:simulationId/take` | Player com Markdown/KaTeX, marcação de revisão, temporizador e autosave |
+| `/simulations/:simulationId/review` | Correção comentada alternativa por alternativa e escólios expansíveis |
+| `/exams/:examId/analytics` | Histórico de simulados, rollup hierárquico por tópico e CTA para lacunas `< 60%` |
+| `/costs` | Consumo diário UTC vs. teto, quebra por exame/agente/modelo e inspeção de traces |
 
 ### 2. Desenvolvimento Local e Qualidade
 
@@ -131,7 +158,11 @@ task test
 | `task openapi:sync` | Exporta `backend/openapi.json` e regenera `frontend/src/api/generated/`. |
 | `task openapi:check` | Falha se houver qualquer drift entre o FastAPI e o client TypeScript gerado. |
 | `task test` | Executa Pytest (≥ 80% cobertura) e Vitest (≥ 70% cobertura) com custo \$0. |
-| `task eval` | Executa manualmente a suíte offline DeepEval (`uv --group eval`) contra APIs reais. |
+| `task eval` | Executa manualmente a suíte offline DeepEval (`uv --group eval`) contra APIs reais (ver [backend/evals/README.md](backend/evals/README.md)). |
+
+### Avaliações Offline de Qualidade de IA (`task eval`)
+
+A qualidade de recuperação (`Recall@6 >= 0,85`) e geração (`Citation Faithfulness`, `Syllabus Alignment` e `Answer Uniqueness & Quality >= 0,90`) é avaliada sob demanda sobre o Golden Dataset sintético em `backend/evals/datasets/v1/` (PT-BR e EN-US) via `task eval`, salvando relatórios locais em `backend/evals/reports/` (gitignored). O grupo `eval` (`deepeval`) nunca é instalado no CI nem na imagem Docker de produção.
 
 ---
 
