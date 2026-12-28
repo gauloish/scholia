@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.4.0](https://github.com/gauloish/scholia/compare/scholia-v0.3.0...scholia-v0.4.0) (2026-12-28)
+
+
+### Features
+
+* **exams:** implement exams crud and hierarchical syllabus tree api ([#8](https://github.com/gauloish/scholia/issues/8)) ([ef97dae](https://github.com/gauloish/scholia/commit/ef97dae76e0ea38948c6d2f97b59e1c0517b0666))
+* **exams:** implement owner-scoped exams CRUD and coverage summaries ([1fac33e](https://github.com/gauloish/scholia/commit/1fac33e17e7e7becec40e5cc86dfa33a02df0223))
+* **syllabus:** add hierarchical syllabus tree API, reorder, and tests ([808b982](https://github.com/gauloish/scholia/commit/808b98270f2bddcde1e803d53365cfc798a9f811))
+
 ## [0.3.0](https://github.com/gauloish/scholia/compare/scholia-v0.2.0...scholia-v0.3.0) (2026-12-28)
 
 
