@@ -18,6 +18,7 @@ from uuid import uuid4
 from loguru import logger
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from scholia.ai.llm.traces import AgentTraceRepository
 from scholia.core.config import Settings
 from scholia.core.errors import ScholiaError
 from scholia.core.logging import bind_log_context, clear_log_context
@@ -139,6 +140,8 @@ class JobWorker:
         lock_timeout_seconds: int | None = None,
         stale_sweep_interval_seconds: float | None = None,
         retry_backoff_override_seconds: float | None = None,
+        trace_repository: AgentTraceRepository | None = None,
+        trace_prune_interval_seconds: float | None = 86400.0,
     ) -> None:
         """Initialize the background job worker engine.
 
@@ -160,6 +163,10 @@ class JobWorker:
                 Defaults to ``min(heartbeat_interval, max(lock_timeout / 2, 1.0))``.
             retry_backoff_override_seconds (float | None, optional): Deterministic retry delay
                 override in seconds (for fast integration tests). Defaults to ``None``.
+            trace_repository (AgentTraceRepository | None, optional): Optional trace repository
+                enabling periodic pruning of expired ``raw_prompt_messages``. Defaults to ``None``.
+            trace_prune_interval_seconds (float | None, optional): Interval in seconds between
+                periodic trace retention sweeps (defaults to ``86400.0``, i.e. 24 hours).
         """
         self._settings = settings
         self._session_factory = session_factory
@@ -182,6 +189,8 @@ class JobWorker:
             else stale_sweep_interval_seconds
         )
         self._retry_backoff_override = retry_backoff_override_seconds
+        self._trace_repository = trace_repository
+        self._trace_prune_interval = trace_prune_interval_seconds
 
         self._global_semaphore = asyncio.Semaphore(settings.worker_max_concurrent_jobs)
         self._ingestion_semaphore = asyncio.Semaphore(settings.worker_max_concurrent_ingestion_jobs)
@@ -216,6 +225,29 @@ class JobWorker:
                 len(recovered),
             )
         return recovered
+
+    async def prune_expired_traces_once(self) -> int:
+        """Clear ``raw_prompt_messages`` older than ``TRACE_RETENTION_DAYS`` in PostgreSQL.
+
+        Returns:
+            int: Number of expired trace rows pruned.
+        """
+        trace_repo = (
+            self._trace_repository if self._trace_repository is not None else AgentTraceRepository()
+        )
+        async with self._session_factory() as session:
+            pruned = await trace_repo.prune_expired_raw_prompts(
+                session,
+                retention_days=self._settings.trace_retention_days,
+            )
+            await session.commit()
+        if pruned:
+            logger.info(
+                "Worker {} pruned raw_prompt_messages from {} expired trace(s).",
+                self.worker_id,
+                pruned,
+            )
+        return pruned
 
     async def poll_once(self) -> bool:
         """Attempt to claim at most one runnable job and schedule it without blocking the loop.
@@ -286,6 +318,12 @@ class JobWorker:
             self._stale_recovery_loop(stop_event),
             name=f"scholia-stale-sweep-{self.worker_id}",
         )
+        prune_task: asyncio.Task[None] | None = None
+        if self._trace_repository is not None and self._trace_prune_interval is not None:
+            prune_task = asyncio.create_task(
+                self._trace_retention_loop(stop_event),
+                name=f"scholia-trace-prune-{self.worker_id}",
+            )
         try:
             while not stop_event.is_set():
                 try:
@@ -310,7 +348,31 @@ class JobWorker:
             sweep_task.cancel()
             with contextlib.suppress(asyncio.CancelledError):
                 await sweep_task
+            if prune_task is not None:
+                prune_task.cancel()
+                with contextlib.suppress(asyncio.CancelledError):
+                    await prune_task
             await self.wait_for_active_jobs()
+
+    async def _trace_retention_loop(self, stop_event: asyncio.Event) -> None:
+        """Prune expired ``raw_prompt_messages`` on startup and periodically every 24h."""
+        interval = self._trace_prune_interval or 86400.0
+        while not stop_event.is_set():
+            try:
+                await self.prune_expired_traces_once()
+            except asyncio.CancelledError:
+                raise
+            except Exception as exc:
+                logger.exception(
+                    "Worker {} trace retention sweep failed: {}",
+                    self.worker_id,
+                    exc,
+                )
+
+            try:
+                await asyncio.wait_for(stop_event.wait(), timeout=interval)
+            except TimeoutError:
+                continue
 
     async def _stale_recovery_loop(self, stop_event: asyncio.Event) -> None:
         """Periodically recover orphaned ``processing`` jobs whose heartbeat expired."""
