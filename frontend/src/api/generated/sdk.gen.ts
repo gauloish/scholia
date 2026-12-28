@@ -76,6 +76,9 @@ import type {
   ListJobTracesData,
   ListJobTracesResponse,
   ListJobTracesError,
+  ReindexEmbeddingsData,
+  ReindexEmbeddingsResponse,
+  ReindexEmbeddingsError,
 } from "./types.gen";
 import { client as _heyApiClient } from "./client.gen";
 
@@ -590,7 +593,7 @@ export const updateSyllabusTopic = <ThrowOnError extends boolean = false>(
 
 /**
  * Check API and dependency health
- * Return API readiness metadata and dependency health probes.
+ * Return API readiness metadata and live dependency health probes.
  *
  * Args:
  * request (Request): Current FastAPI request providing app state settings.
@@ -733,6 +736,31 @@ export const listJobTraces = <ThrowOnError extends boolean = false>(
     ThrowOnError
   >({
     url: "/api/v1/jobs/{job_id}/traces",
+    ...options,
+  });
+};
+
+/**
+ * Enqueue full vector reindexing after an embedding model change
+ * Enqueue a ``reindex_embeddings`` worker job rebuilding Qdrant from PostgreSQL.
+ *
+ * Args:
+ * owner_id (CurrentUserId): Resolved local or authenticated owner UUID.
+ * session (AsyncSession): Request-scoped async PostgreSQL session.
+ * settings (Settings): Active runtime settings providing target model and retries.
+ *
+ * Returns:
+ * JobRead: Newly created ``reindex_embeddings`` job record (``202 Accepted``).
+ */
+export const reindexEmbeddings = <ThrowOnError extends boolean = false>(
+  options?: Options<ReindexEmbeddingsData, ThrowOnError>,
+) => {
+  return (options?.client ?? _heyApiClient).post<
+    ReindexEmbeddingsResponse,
+    ReindexEmbeddingsError,
+    ThrowOnError
+  >({
+    url: "/api/v1/system/reindex-embeddings",
     ...options,
   });
 };
