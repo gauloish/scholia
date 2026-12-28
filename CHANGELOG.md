@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.13.0](https://github.com/gauloish/scholia/compare/scholia-v0.12.0...scholia-v0.13.0) (2026-12-28)
+
+
+### Features
+
+* **frontend:** add markdown-katex renderer, sse client and job drawer ([5c49706](https://github.com/gauloish/scholia/commit/5c4970618239d0151076a64bd38a8f9675e522e4))
+* **frontend:** build app shell, routing, and exams dashboard pages ([94f7f2e](https://github.com/gauloish/scholia/commit/94f7f2e6f9ef7c17e8c8b630426771b7c214193d))
+* **frontend:** build app shell, shared markdown-katex renderer, sse job drawer and exams dashboard ([#27](https://github.com/gauloish/scholia/issues/27)) ([025d887](https://github.com/gauloish/scholia/commit/025d8877578408ae836727d859e7831534d9b449))
+
 ## [0.12.0](https://github.com/gauloish/scholia/compare/scholia-v0.11.0...scholia-v0.12.0) (2026-12-28)
 
 
