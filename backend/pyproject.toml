@@ -6,6 +6,7 @@ build-backend = "hatchling.build"
 name = "scholia"
 version = "0.5.0"
 description = "Agentic study preparation backend with verifiable bibliographic scholia."
+license = "MIT"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "alembic>=1.14.0",
