@@ -38,6 +38,12 @@
       "organizeImports": {
         "enabled": false
       }
+    },
+    {
+      "include": ["package.json"],
+      "formatter": {
+        "enabled": false
+      }
     }
   ]
 }
