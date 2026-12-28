@@ -14,6 +14,10 @@ import {
   updateDocument,
   listDocumentChunks,
   reprocessDocument,
+  listPastQuestions,
+  deletePastQuestion,
+  getPastQuestion,
+  updatePastQuestion,
   getSyllabusTree,
   reorderSyllabusTopics,
   createSyllabusTopic,
@@ -66,6 +70,16 @@ import type {
   ReprocessDocumentData,
   ReprocessDocumentError,
   ReprocessDocumentResponse,
+  ListPastQuestionsData,
+  ListPastQuestionsError,
+  ListPastQuestionsResponse,
+  DeletePastQuestionData,
+  DeletePastQuestionError,
+  DeletePastQuestionResponse,
+  GetPastQuestionData,
+  UpdatePastQuestionData,
+  UpdatePastQuestionError,
+  UpdatePastQuestionResponse,
   GetSyllabusTreeData,
   ReorderSyllabusTopicsData,
   ReorderSyllabusTopicsError,
@@ -547,6 +561,120 @@ export const reprocessDocumentMutation = (options?: Partial<Options<ReprocessDoc
   > = {
     mutationFn: async (localOptions) => {
       const { data } = await reprocessDocument({
+        ...options,
+        ...localOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listPastQuestionsQueryKey = (options: Options<ListPastQuestionsData>) =>
+  createQueryKey("listPastQuestions", options);
+
+export const listPastQuestionsOptions = (options: Options<ListPastQuestionsData>) => {
+  return queryOptions({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listPastQuestions({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listPastQuestionsQueryKey(options),
+  });
+};
+
+export const listPastQuestionsInfiniteQueryKey = (
+  options: Options<ListPastQuestionsData>,
+): QueryKey<Options<ListPastQuestionsData>> => createQueryKey("listPastQuestions", options, true);
+
+export const listPastQuestionsInfiniteOptions = (options: Options<ListPastQuestionsData>) => {
+  return infiniteQueryOptions<
+    ListPastQuestionsResponse,
+    ListPastQuestionsError,
+    InfiniteData<ListPastQuestionsResponse>,
+    QueryKey<Options<ListPastQuestionsData>>,
+    | number
+    | Pick<QueryKey<Options<ListPastQuestionsData>>[0], "body" | "headers" | "path" | "query">
+  >(
+    // @ts-ignore
+    {
+      queryFn: async ({ pageParam, queryKey, signal }) => {
+        // @ts-ignore
+        const page: Pick<
+          QueryKey<Options<ListPastQuestionsData>>[0],
+          "body" | "headers" | "path" | "query"
+        > =
+          typeof pageParam === "object"
+            ? pageParam
+            : {
+                query: {
+                  page: pageParam,
+                },
+              };
+        const params = createInfiniteParams(queryKey, page);
+        const { data } = await listPastQuestions({
+          ...options,
+          ...params,
+          signal,
+          throwOnError: true,
+        });
+        return data;
+      },
+      queryKey: listPastQuestionsInfiniteQueryKey(options),
+    },
+  );
+};
+
+export const deletePastQuestionMutation = (options?: Partial<Options<DeletePastQuestionData>>) => {
+  const mutationOptions: UseMutationOptions<
+    DeletePastQuestionResponse,
+    DeletePastQuestionError,
+    Options<DeletePastQuestionData>
+  > = {
+    mutationFn: async (localOptions) => {
+      const { data } = await deletePastQuestion({
+        ...options,
+        ...localOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getPastQuestionQueryKey = (options: Options<GetPastQuestionData>) =>
+  createQueryKey("getPastQuestion", options);
+
+export const getPastQuestionOptions = (options: Options<GetPastQuestionData>) => {
+  return queryOptions({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getPastQuestion({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getPastQuestionQueryKey(options),
+  });
+};
+
+export const updatePastQuestionMutation = (options?: Partial<Options<UpdatePastQuestionData>>) => {
+  const mutationOptions: UseMutationOptions<
+    UpdatePastQuestionResponse,
+    UpdatePastQuestionError,
+    Options<UpdatePastQuestionData>
+  > = {
+    mutationFn: async (localOptions) => {
+      const { data } = await updatePastQuestion({
         ...options,
         ...localOptions,
         throwOnError: true,
