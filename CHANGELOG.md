@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.16.1](https://github.com/gauloish/scholia/compare/scholia-v0.16.0...scholia-v0.16.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* **docker:** enable auto-migrations, fix qdrant auth and trim context ([61892c9](https://github.com/gauloish/scholia/commit/61892c96c0106c68d6072c07d0866fc42602b9e5))
+
 ## [0.16.0](https://github.com/gauloish/scholia/compare/scholia-v0.15.0...scholia-v0.16.0) (2026-12-28)
 
 
