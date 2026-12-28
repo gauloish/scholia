@@ -13,9 +13,11 @@ dependencies = [
     "fastapi>=0.115.6",
     "litellm>=1.60.0",
     "loguru>=0.7.3",
+    "pdfplumber>=0.11.4",
     "psycopg[binary]>=3.2.3",
     "pydantic>=2.10.4",
     "pydantic-settings>=2.7.0",
+    "pymupdf>=1.25.0,<2.0",
     "python-multipart>=0.0.20",
     "qdrant-client>=1.13.0",
     "sqlalchemy[asyncio]>=2.0.36",
@@ -60,6 +62,10 @@ plugins = ["pydantic.mypy"]
 mypy_path = "src"
 warn_unreachable = true
 disallow_any_generics = true
+
+[[tool.mypy.overrides]]
+module = ["fitz", "fitz.*"]
+ignore_missing_imports = true
 
 [tool.pydantic-mypy]
 init_forbid_extra = true
