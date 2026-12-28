@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.15.0](https://github.com/gauloish/scholia/compare/scholia-v0.14.0...scholia-v0.15.0) (2026-12-28)
+
+
+### Features
+
+* **frontend:** build simulation configurator, player and scholia review screens ([#31](https://github.com/gauloish/scholia/issues/31)) ([9fc5424](https://github.com/gauloish/scholia/commit/9fc5424703f4fedbc1320bcdc7e494e84a154ed4))
+* **simulations:** add configurator, player and review components ([ee94cd5](https://github.com/gauloish/scholia/commit/ee94cd51b7ba679b9002d047ff16ad03af15abc4))
+* **simulations:** wire simulation routes and add vitest rtl suite ([ad848c3](https://github.com/gauloish/scholia/commit/ad848c3706783d655f497d33d15c9b38eb746761))
+
 ## [0.14.0](https://github.com/gauloish/scholia/compare/scholia-v0.13.0...scholia-v0.14.0) (2026-12-28)
 
 
