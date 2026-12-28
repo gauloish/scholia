@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.16.0](https://github.com/gauloish/scholia/compare/scholia-v0.15.0...scholia-v0.16.0) (2026-12-28)
+
+
+### Features
+
+* **analytics:** add topic analytics, costs panel and traces modal ([0bd5099](https://github.com/gauloish/scholia/commit/0bd5099c794da47a1435fa82627c8bf123f54565))
+* **frontend:** build topic analytics dashboard, llm cost panel and job traces viewer ([#33](https://github.com/gauloish/scholia/issues/33)) ([d7f50ea](https://github.com/gauloish/scholia/commit/d7f50ea774f254ecd5b747b9e5d664c754f22f4a))
+* **frontend:** wire analytics and costs routes with vitest rtl tests ([6ca713a](https://github.com/gauloish/scholia/commit/6ca713a1d924f011c4ce5162430bd78b80e6bbd4))
+
 ## [0.15.0](https://github.com/gauloish/scholia/compare/scholia-v0.14.0...scholia-v0.15.0) (2026-12-28)
 
 
