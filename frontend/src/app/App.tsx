@@ -7,6 +7,9 @@ import { DocumentsPage } from "@/features/documents/DocumentsPage";
 import { ExamOverviewPage } from "@/features/exams/ExamOverviewPage";
 import { ExamsDashboardPage } from "@/features/exams/ExamsDashboardPage";
 import { PastQuestionsPage } from "@/features/past-questions/PastQuestionsPage";
+import { SimulationConfiguratorPage } from "@/features/simulations/SimulationConfiguratorPage";
+import { SimulationPlayerPage } from "@/features/simulations/SimulationPlayerPage";
+import { SimulationReviewPage } from "@/features/simulations/SimulationReviewPage";
 import { SyllabusPage } from "@/features/syllabus/SyllabusPage";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ArrowLeft, Construction } from "lucide-react";
@@ -75,36 +78,9 @@ export function AppRoutes(): JSX.Element {
         <Route path="/exams/:examId/syllabus" element={<SyllabusPage />} />
         <Route path="/exams/:examId/documents" element={<DocumentsPage />} />
         <Route path="/exams/:examId/past-questions" element={<PastQuestionsPage />} />
-        <Route
-          path="/exams/:examId/simulations/new"
-          element={
-            <UpcomingRoutePlaceholder
-              title="Configurador de Simulado"
-              description="Seletor em árvore com pré-validação bibliográfica e disparo de geração agêntica."
-              plannedPr="PR-16"
-            />
-          }
-        />
-        <Route
-          path="/simulations/:simulationId/take"
-          element={
-            <UpcomingRoutePlaceholder
-              title="Player de Simulado"
-              description="Execução interativa com Markdown/KaTeX, marcação de revisão e autosave."
-              plannedPr="PR-16"
-            />
-          }
-        />
-        <Route
-          path="/simulations/:simulationId/review"
-          element={
-            <UpcomingRoutePlaceholder
-              title="Revisão e Escólios Verificáveis"
-              description="Placar detalhado, explicação alternativa por alternativa e citações literais."
-              plannedPr="PR-16"
-            />
-          }
-        />
+        <Route path="/exams/:examId/simulations/new" element={<SimulationConfiguratorPage />} />
+        <Route path="/simulations/:simulationId/take" element={<SimulationPlayerPage />} />
+        <Route path="/simulations/:simulationId/review" element={<SimulationReviewPage />} />
         <Route
           path="/exams/:examId/analytics"
           element={
