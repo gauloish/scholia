@@ -7,6 +7,9 @@ import {
   formDataBodySerializer,
 } from "@hey-api/client-fetch";
 import type {
+  GetLlmUsageAnalyticsData,
+  GetLlmUsageAnalyticsResponse,
+  GetLlmUsageAnalyticsError,
   ListExamsData,
   ListExamsResponse,
   ListExamsError,
@@ -22,6 +25,9 @@ import type {
   UpdateExamData,
   UpdateExamResponse,
   UpdateExamError,
+  GetExamTopicAnalyticsData,
+  GetExamTopicAnalyticsResponse,
+  GetExamTopicAnalyticsError,
   ListDocumentsData,
   ListDocumentsResponse,
   ListDocumentsError,
@@ -130,6 +136,36 @@ export type Options<
    * used to access values that aren't defined as part of the SDK function.
    */
   meta?: Record<string, unknown>;
+};
+
+/**
+ * Get owner-scoped LLM token consumption, cache efficiency, and daily UTC spend
+ * Return daily UTC spend versus ``MAX_DAILY_COST_USD`` and windowed usage breakdowns.
+ *
+ * Args:
+ * owner_id (CurrentUserId): Resolved local or authenticated owner UUID.
+ * session (DbSession): Request-scoped async database session.
+ * service (AnalyticsServiceDep): Domain analytics service.
+ * settings (AppSettingsDep): Runtime settings providing ``max_daily_cost_usd``.
+ * exam_id (UUID | None, optional): Optional exam UUID filter for windowed breakdowns.
+ * Defaults to ``None``.
+ * days (int, optional): Lookback window in days (``1..365``). Defaults to ``30``.
+ *
+ * Returns:
+ * LLMUsageAnalyticsResponse: Daily budget status, token totals, cache hit rate, and
+ * breakdowns by exam, ``agent_role``, and ``model``.
+ */
+export const getLlmUsageAnalytics = <ThrowOnError extends boolean = false>(
+  options?: Options<GetLlmUsageAnalyticsData, ThrowOnError>,
+) => {
+  return (options?.client ?? _heyApiClient).get<
+    GetLlmUsageAnalyticsResponse,
+    GetLlmUsageAnalyticsError,
+    ThrowOnError
+  >({
+    url: "/api/v1/analytics/llm-usage",
+    ...options,
+  });
 };
 
 /**
@@ -256,6 +292,32 @@ export const updateExam = <ThrowOnError extends boolean = false>(
       },
     },
   );
+};
+
+/**
+ * Get hierarchical syllabus performance rollup and bibliography coverage
+ * Return nested syllabus performance metrics with direct counts and subtree rollups.
+ *
+ * Args:
+ * exam_id (UUID): Owning exam UUID.
+ * owner_id (CurrentUserId): Resolved local or authenticated owner UUID.
+ * session (DbSession): Request-scoped async database session.
+ * service (AnalyticsServiceDep): Domain analytics service.
+ *
+ * Returns:
+ * ExamTopicAnalyticsResponse: Exam-wide summary, critical gap IDs, and topic tree.
+ */
+export const getExamTopicAnalytics = <ThrowOnError extends boolean = false>(
+  options: Options<GetExamTopicAnalyticsData, ThrowOnError>,
+) => {
+  return (options.client ?? _heyApiClient).get<
+    GetExamTopicAnalyticsResponse,
+    GetExamTopicAnalyticsError,
+    ThrowOnError
+  >({
+    url: "/api/v1/exams/{exam_id}/analytics/topics",
+    ...options,
+  });
 };
 
 /**

@@ -1408,6 +1408,83 @@
         "title": "ExamSummaryStats",
         "type": "object"
       },
+      "ExamTopicAnalyticsResponse": {
+        "description": "Exam-wide simulation summary paired with the hierarchical syllabus performance tree.\n\nAttributes:\n    exam_id (UUID): Owning exam UUID.\n    completed_simulations_count (int): Number of completed simulations included in metrics.\n    total_questions_evaluated (int): Total questions across all completed simulations\n        (including any questions whose original syllabus topic was deleted).\n    overall_answered_count (int): Non-blank answers across all completed simulations.\n    overall_correct_count (int): Correct answers across all completed simulations.\n    overall_wrong_count (int): Wrong answers across all completed simulations.\n    overall_blank_count (int): Blank answers across all completed simulations.\n    overall_accuracy_percentage (Decimal | None): Overall accuracy percentage\n        (``0.00..100.00``) or ``None`` when no completed questions exist.\n    critical_threshold_percentage (Decimal): Threshold below which a topic is flagged as a\n        critical gap (default ``60.00``).\n    critical_topic_ids (list[UUID]): Ordered list of syllabus topic UUIDs flagged as critical\n        gaps (``total_questions > 0`` and ``accuracy_percentage < 60.00``) for targeted\n        remediation simulation workflows.\n    topics (list[TopicPerformanceNode]): Nested syllabus tree with direct and rolled-up stats.",
+        "properties": {
+          "completed_simulations_count": {
+            "title": "Completed Simulations Count",
+            "type": "integer"
+          },
+          "critical_threshold_percentage": {
+            "default": "60.00",
+            "title": "Critical Threshold Percentage",
+            "type": "string"
+          },
+          "critical_topic_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Critical Topic Ids",
+            "type": "array"
+          },
+          "exam_id": {
+            "format": "uuid",
+            "title": "Exam Id",
+            "type": "string"
+          },
+          "overall_accuracy_percentage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overall Accuracy Percentage"
+          },
+          "overall_answered_count": {
+            "title": "Overall Answered Count",
+            "type": "integer"
+          },
+          "overall_blank_count": {
+            "title": "Overall Blank Count",
+            "type": "integer"
+          },
+          "overall_correct_count": {
+            "title": "Overall Correct Count",
+            "type": "integer"
+          },
+          "overall_wrong_count": {
+            "title": "Overall Wrong Count",
+            "type": "integer"
+          },
+          "topics": {
+            "items": {
+              "$ref": "#/components/schemas/TopicPerformanceNode"
+            },
+            "title": "Topics",
+            "type": "array"
+          },
+          "total_questions_evaluated": {
+            "title": "Total Questions Evaluated",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "exam_id",
+          "completed_simulations_count",
+          "total_questions_evaluated",
+          "overall_answered_count",
+          "overall_correct_count",
+          "overall_wrong_count",
+          "overall_blank_count",
+          "overall_accuracy_percentage"
+        ],
+        "title": "ExamTopicAnalyticsResponse",
+        "type": "object"
+      },
       "ExamUpdate": {
         "description": "Partial update payload for ``PATCH /api/v1/exams/{exam_id}``.\n\nNullable metadata fields (``description``, ``institution``, ``board``, ``target_year``)\ncan be explicitly cleared by passing ``null``. Required non-nullable fields reject ``null``.\n\nAttributes:\n    name (str | None): Updated exam name (2-200 characters).\n    description (str | None): Updated or cleared exam description.\n    institution (str | None): Updated or cleared institution name.\n    board (str | None): Updated or cleared exam board.\n    target_year (int | None): Updated or cleared target year (``1990..2100``).\n    language (str | None): Updated BCP 47 language code.\n    default_question_format (QuestionFormat | None): Updated default question format.\n    options_count (Literal[4, 5] | None): Updated multiple-choice options count.\n    wrong_answer_penalty (Decimal | None): Updated wrong-answer penalty (``0.00..2.00``).\n    allow_blank (bool | None): Updated blank-answer policy.",
         "properties": {
@@ -1861,6 +1938,169 @@
         ],
         "title": "JobType",
         "type": "string"
+      },
+      "LLMUsageAnalyticsResponse": {
+        "description": "Owner-scoped LLM spend, token consumption, cache efficiency, and daily UTC budget status.\n\nAttributes:\n    window_days (int): Lookback window in days applied to period totals and breakdowns.\n    exam_id (UUID | None): Optional exam filter applied to period totals and breakdowns.\n    daily_spent_usd (Decimal): Owner's cumulative UTC daily spend today (6 decimal places).\n    daily_cap_usd (Decimal): Configured hard cap ``MAX_DAILY_COST_USD`` (6 decimal places).\n    daily_remaining_usd (Decimal): Remaining daily UTC allowance ``max(0, cap - spent)``.\n    daily_utilization_percentage (Decimal): Percentage of ``daily_cap_usd`` consumed today\n        (2 decimal places).\n    period_call_count (int): Total calls recorded within the requested window/filter.\n    period_cached_call_count (int): Cached calls within the requested window/filter.\n    cache_hit_rate_percentage (Decimal): Cache hit percentage across the requested window.\n    total_prompt_tokens (int): Cumulative input tokens within the requested window.\n    total_completion_tokens (int): Cumulative output tokens within the requested window.\n    total_tokens (int): Cumulative total tokens within the requested window.\n    total_cost_usd (Decimal): Cumulative estimated USD spend within the requested window.\n    by_exam (list[LLMUsageBucket]): Spend breakdown grouped by exam (including unassigned\n        system calls under key ``\"unassigned\"`` when present).\n    by_agent_role (list[LLMUsageBucket]): Spend breakdown grouped by ``agent_role``.\n    by_model (list[LLMUsageBucket]): Spend breakdown grouped by provider ``model``.",
+        "properties": {
+          "by_agent_role": {
+            "items": {
+              "$ref": "#/components/schemas/LLMUsageBucket"
+            },
+            "title": "By Agent Role",
+            "type": "array"
+          },
+          "by_exam": {
+            "items": {
+              "$ref": "#/components/schemas/LLMUsageBucket"
+            },
+            "title": "By Exam",
+            "type": "array"
+          },
+          "by_model": {
+            "items": {
+              "$ref": "#/components/schemas/LLMUsageBucket"
+            },
+            "title": "By Model",
+            "type": "array"
+          },
+          "cache_hit_rate_percentage": {
+            "title": "Cache Hit Rate Percentage",
+            "type": "string"
+          },
+          "daily_cap_usd": {
+            "title": "Daily Cap Usd",
+            "type": "string"
+          },
+          "daily_remaining_usd": {
+            "title": "Daily Remaining Usd",
+            "type": "string"
+          },
+          "daily_spent_usd": {
+            "title": "Daily Spent Usd",
+            "type": "string"
+          },
+          "daily_utilization_percentage": {
+            "title": "Daily Utilization Percentage",
+            "type": "string"
+          },
+          "exam_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exam Id"
+          },
+          "period_cached_call_count": {
+            "title": "Period Cached Call Count",
+            "type": "integer"
+          },
+          "period_call_count": {
+            "title": "Period Call Count",
+            "type": "integer"
+          },
+          "total_completion_tokens": {
+            "title": "Total Completion Tokens",
+            "type": "integer"
+          },
+          "total_cost_usd": {
+            "title": "Total Cost Usd",
+            "type": "string"
+          },
+          "total_prompt_tokens": {
+            "title": "Total Prompt Tokens",
+            "type": "integer"
+          },
+          "total_tokens": {
+            "title": "Total Tokens",
+            "type": "integer"
+          },
+          "window_days": {
+            "title": "Window Days",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "window_days",
+          "exam_id",
+          "daily_spent_usd",
+          "daily_cap_usd",
+          "daily_remaining_usd",
+          "daily_utilization_percentage",
+          "period_call_count",
+          "period_cached_call_count",
+          "cache_hit_rate_percentage",
+          "total_prompt_tokens",
+          "total_completion_tokens",
+          "total_tokens",
+          "total_cost_usd"
+        ],
+        "title": "LLMUsageAnalyticsResponse",
+        "type": "object"
+      },
+      "LLMUsageBucket": {
+        "description": "Aggregated token, cache, and USD cost metrics for a single grouping dimension.\n\nAttributes:\n    key (str): Dimension key (exam UUID string, ``agent_role``, or ``model`` identifier).\n    label (str | None): Human-readable label (e.g., exam name for ``by_exam`` buckets).\n    call_count (int): Total LLM/embedding calls in this bucket during the window.\n    cached_call_count (int): Calls served from ``llm_response_cache`` (``cached = True``).\n    cache_hit_rate_percentage (Decimal): Cache hit percentage (``0.00..100.00``).\n    prompt_tokens (int): Cumulative input/prompt tokens.\n    completion_tokens (int): Cumulative output/completion tokens.\n    total_tokens (int): Sum of ``prompt_tokens + completion_tokens``.\n    estimated_cost_usd (Decimal): Cumulative estimated USD spend (6 decimal places).",
+        "properties": {
+          "cache_hit_rate_percentage": {
+            "title": "Cache Hit Rate Percentage",
+            "type": "string"
+          },
+          "cached_call_count": {
+            "title": "Cached Call Count",
+            "type": "integer"
+          },
+          "call_count": {
+            "title": "Call Count",
+            "type": "integer"
+          },
+          "completion_tokens": {
+            "title": "Completion Tokens",
+            "type": "integer"
+          },
+          "estimated_cost_usd": {
+            "title": "Estimated Cost Usd",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "prompt_tokens": {
+            "title": "Prompt Tokens",
+            "type": "integer"
+          },
+          "total_tokens": {
+            "title": "Total Tokens",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "key",
+          "call_count",
+          "cached_call_count",
+          "cache_hit_rate_percentage",
+          "prompt_tokens",
+          "completion_tokens",
+          "total_tokens",
+          "estimated_cost_usd"
+        ],
+        "title": "LLMUsageBucket",
+        "type": "object"
       },
       "PaginatedResponse_DocumentChunkRead_": {
         "properties": {
@@ -4090,6 +4330,174 @@
         "title": "SyllabusTopicUpdate",
         "type": "object"
       },
+      "TopicPerformanceNode": {
+        "description": "Recursive syllabus topic node enriched with bibliography coverage and performance rollup.\n\nDirect metrics count completed simulation questions explicitly tagged to this topic.\nRollup metrics aggregate this topic together with all descendant topics in its subtree.\nAccuracy percentages are ``None`` when zero questions have been evaluated for that scope.\n\nAttributes:\n    id (UUID): Syllabus topic UUID.\n    parent_id (UUID | None): Parent topic UUID, or ``None`` for root nodes.\n    code (str | None): Optional syllabus code (e.g., ``\"1.1\"``).\n    title (str): Human-readable topic title.\n    description (str | None): Optional syllabus topic description.\n    order_index (int): Zero-based sibling sort index.\n    depth (int): Hierarchy depth (``0`` for roots).\n    direct_chunk_count (int): Distinct active bibliography chunks linked directly to this node.\n    total_chunk_count (int): Distinct active bibliography chunks across this node's subtree.\n    past_question_count (int): Distinct active past-exam questions across this node's subtree.\n    direct_total_questions (int): Completed simulation questions directly on this topic.\n    direct_answered_count (int): Non-blank direct answers (correct + wrong).\n    direct_correct_count (int): Direct correct answers.\n    direct_wrong_count (int): Direct wrong answers.\n    direct_blank_count (int): Direct blank answers.\n    direct_accuracy_percentage (Decimal | None): Direct accuracy percentage (``0.00..100.00``)\n        or ``None`` when ``direct_total_questions == 0``.\n    total_questions (int): Subtree rollup of completed simulation questions.\n    answered_count (int): Subtree rollup of non-blank answers (correct + wrong).\n    correct_count (int): Subtree rollup of correct answers.\n    wrong_count (int): Subtree rollup of wrong answers.\n    blank_count (int): Subtree rollup of blank answers.\n    accuracy_percentage (Decimal | None): Subtree rollup accuracy percentage\n        (``0.00..100.00``) or ``None`` when ``total_questions == 0``.\n    is_critical_gap (bool): ``True`` when ``total_questions > 0`` and\n        ``accuracy_percentage < 60.00``.\n    children (list[TopicPerformanceNode]): Ordered child topic analytics nodes.",
+        "properties": {
+          "accuracy_percentage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accuracy Percentage"
+          },
+          "answered_count": {
+            "title": "Answered Count",
+            "type": "integer"
+          },
+          "blank_count": {
+            "title": "Blank Count",
+            "type": "integer"
+          },
+          "children": {
+            "items": {
+              "$ref": "#/components/schemas/TopicPerformanceNode"
+            },
+            "title": "Children",
+            "type": "array"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "correct_count": {
+            "title": "Correct Count",
+            "type": "integer"
+          },
+          "depth": {
+            "title": "Depth",
+            "type": "integer"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "direct_accuracy_percentage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Direct Accuracy Percentage"
+          },
+          "direct_answered_count": {
+            "title": "Direct Answered Count",
+            "type": "integer"
+          },
+          "direct_blank_count": {
+            "title": "Direct Blank Count",
+            "type": "integer"
+          },
+          "direct_chunk_count": {
+            "title": "Direct Chunk Count",
+            "type": "integer"
+          },
+          "direct_correct_count": {
+            "title": "Direct Correct Count",
+            "type": "integer"
+          },
+          "direct_total_questions": {
+            "title": "Direct Total Questions",
+            "type": "integer"
+          },
+          "direct_wrong_count": {
+            "title": "Direct Wrong Count",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_critical_gap": {
+            "title": "Is Critical Gap",
+            "type": "boolean"
+          },
+          "order_index": {
+            "title": "Order Index",
+            "type": "integer"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
+          },
+          "past_question_count": {
+            "title": "Past Question Count",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "total_chunk_count": {
+            "title": "Total Chunk Count",
+            "type": "integer"
+          },
+          "total_questions": {
+            "title": "Total Questions",
+            "type": "integer"
+          },
+          "wrong_count": {
+            "title": "Wrong Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "parent_id",
+          "code",
+          "title",
+          "description",
+          "order_index",
+          "depth",
+          "direct_chunk_count",
+          "total_chunk_count",
+          "past_question_count",
+          "direct_total_questions",
+          "direct_answered_count",
+          "direct_correct_count",
+          "direct_wrong_count",
+          "direct_blank_count",
+          "direct_accuracy_percentage",
+          "total_questions",
+          "answered_count",
+          "correct_count",
+          "wrong_count",
+          "blank_count",
+          "accuracy_percentage",
+          "is_critical_gap"
+        ],
+        "title": "TopicPerformanceNode",
+        "type": "object"
+      },
       "TraceStatus": {
         "description": "Outcome status recorded for an agent execution trace step.",
         "enum": [
@@ -4149,6 +4557,79 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/analytics/llm-usage": {
+      "get": {
+        "description": "Return daily UTC spend versus ``MAX_DAILY_COST_USD`` and windowed usage breakdowns.\n\nArgs:\n    owner_id (CurrentUserId): Resolved local or authenticated owner UUID.\n    session (DbSession): Request-scoped async database session.\n    service (AnalyticsServiceDep): Domain analytics service.\n    settings (AppSettingsDep): Runtime settings providing ``max_daily_cost_usd``.\n    exam_id (UUID | None, optional): Optional exam UUID filter for windowed breakdowns.\n        Defaults to ``None``.\n    days (int, optional): Lookback window in days (``1..365``). Defaults to ``30``.\n\nReturns:\n    LLMUsageAnalyticsResponse: Daily budget status, token totals, cache hit rate, and\n        breakdowns by exam, ``agent_role``, and ``model``.",
+        "operationId": "getLlmUsageAnalytics",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "exam_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Exam Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "days",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "maximum": 365,
+              "minimum": 1,
+              "title": "Days",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LLMUsageAnalyticsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get owner-scoped LLM token consumption, cache efficiency, and daily UTC spend",
+        "tags": [
+          "analytics"
+        ]
+      }
+    },
     "/api/v1/exams": {
       "get": {
         "description": "Return a paginated list of owner-scoped study exams with summary counters.\n\nArgs:\n    owner_id (CurrentUserId): Resolved local or authenticated owner UUID.\n    session (DbSession): Request-scoped async database session.\n    exam_service (ExamServiceDep): Domain exam service.\n    page (int, optional): 1-based page number (``>= 1``). Defaults to ``1``.\n    page_size (int, optional): Items per page (``1..100``). Defaults to ``20``.\n\nReturns:\n    PaginatedResponse[ExamListItem]: Paginated exam list with counts and accuracy summary.",
@@ -4404,6 +4885,60 @@
         "summary": "Partially update exam metadata and scoring defaults",
         "tags": [
           "exams"
+        ]
+      }
+    },
+    "/api/v1/exams/{exam_id}/analytics/topics": {
+      "get": {
+        "description": "Return nested syllabus performance metrics with direct counts and subtree rollups.\n\nArgs:\n    exam_id (UUID): Owning exam UUID.\n    owner_id (CurrentUserId): Resolved local or authenticated owner UUID.\n    session (DbSession): Request-scoped async database session.\n    service (AnalyticsServiceDep): Domain analytics service.\n\nReturns:\n    ExamTopicAnalyticsResponse: Exam-wide summary, critical gap IDs, and topic tree.",
+        "operationId": "getExamTopicAnalytics",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "exam_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Exam Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExamTopicAnalyticsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get hierarchical syllabus performance rollup and bibliography coverage",
+        "tags": [
+          "analytics"
         ]
       }
     },

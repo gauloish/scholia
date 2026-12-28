@@ -383,6 +383,41 @@ export type ExamSummaryStats = {
 };
 
 /**
+ * Exam-wide simulation summary paired with the hierarchical syllabus performance tree.
+ *
+ * Attributes:
+ * exam_id (UUID): Owning exam UUID.
+ * completed_simulations_count (int): Number of completed simulations included in metrics.
+ * total_questions_evaluated (int): Total questions across all completed simulations
+ * (including any questions whose original syllabus topic was deleted).
+ * overall_answered_count (int): Non-blank answers across all completed simulations.
+ * overall_correct_count (int): Correct answers across all completed simulations.
+ * overall_wrong_count (int): Wrong answers across all completed simulations.
+ * overall_blank_count (int): Blank answers across all completed simulations.
+ * overall_accuracy_percentage (Decimal | None): Overall accuracy percentage
+ * (``0.00..100.00``) or ``None`` when no completed questions exist.
+ * critical_threshold_percentage (Decimal): Threshold below which a topic is flagged as a
+ * critical gap (default ``60.00``).
+ * critical_topic_ids (list[UUID]): Ordered list of syllabus topic UUIDs flagged as critical
+ * gaps (``total_questions > 0`` and ``accuracy_percentage < 60.00``) for targeted
+ * remediation simulation workflows.
+ * topics (list[TopicPerformanceNode]): Nested syllabus tree with direct and rolled-up stats.
+ */
+export type ExamTopicAnalyticsResponse = {
+  completed_simulations_count: number;
+  critical_threshold_percentage?: string;
+  critical_topic_ids?: Array<string>;
+  exam_id: string;
+  overall_accuracy_percentage: string | null;
+  overall_answered_count: number;
+  overall_blank_count: number;
+  overall_correct_count: number;
+  overall_wrong_count: number;
+  topics?: Array<TopicPerformanceNode>;
+  total_questions_evaluated: number;
+};
+
+/**
  * Partial update payload for ``PATCH /api/v1/exams/{exam_id}``.
  *
  * Nullable metadata fields (``description``, ``institution``, ``board``, ``target_year``)
@@ -519,6 +554,74 @@ export type JobType =
   | "ingest_past_exam"
   | "generate_simulation"
   | "reindex_embeddings";
+
+/**
+ * Owner-scoped LLM spend, token consumption, cache efficiency, and daily UTC budget status.
+ *
+ * Attributes:
+ * window_days (int): Lookback window in days applied to period totals and breakdowns.
+ * exam_id (UUID | None): Optional exam filter applied to period totals and breakdowns.
+ * daily_spent_usd (Decimal): Owner's cumulative UTC daily spend today (6 decimal places).
+ * daily_cap_usd (Decimal): Configured hard cap ``MAX_DAILY_COST_USD`` (6 decimal places).
+ * daily_remaining_usd (Decimal): Remaining daily UTC allowance ``max(0, cap - spent)``.
+ * daily_utilization_percentage (Decimal): Percentage of ``daily_cap_usd`` consumed today
+ * (2 decimal places).
+ * period_call_count (int): Total calls recorded within the requested window/filter.
+ * period_cached_call_count (int): Cached calls within the requested window/filter.
+ * cache_hit_rate_percentage (Decimal): Cache hit percentage across the requested window.
+ * total_prompt_tokens (int): Cumulative input tokens within the requested window.
+ * total_completion_tokens (int): Cumulative output tokens within the requested window.
+ * total_tokens (int): Cumulative total tokens within the requested window.
+ * total_cost_usd (Decimal): Cumulative estimated USD spend within the requested window.
+ * by_exam (list[LLMUsageBucket]): Spend breakdown grouped by exam (including unassigned
+ * system calls under key ``"unassigned"`` when present).
+ * by_agent_role (list[LLMUsageBucket]): Spend breakdown grouped by ``agent_role``.
+ * by_model (list[LLMUsageBucket]): Spend breakdown grouped by provider ``model``.
+ */
+export type LlmUsageAnalyticsResponse = {
+  by_agent_role?: Array<LlmUsageBucket>;
+  by_exam?: Array<LlmUsageBucket>;
+  by_model?: Array<LlmUsageBucket>;
+  cache_hit_rate_percentage: string;
+  daily_cap_usd: string;
+  daily_remaining_usd: string;
+  daily_spent_usd: string;
+  daily_utilization_percentage: string;
+  exam_id: string | null;
+  period_cached_call_count: number;
+  period_call_count: number;
+  total_completion_tokens: number;
+  total_cost_usd: string;
+  total_prompt_tokens: number;
+  total_tokens: number;
+  window_days: number;
+};
+
+/**
+ * Aggregated token, cache, and USD cost metrics for a single grouping dimension.
+ *
+ * Attributes:
+ * key (str): Dimension key (exam UUID string, ``agent_role``, or ``model`` identifier).
+ * label (str | None): Human-readable label (e.g., exam name for ``by_exam`` buckets).
+ * call_count (int): Total LLM/embedding calls in this bucket during the window.
+ * cached_call_count (int): Calls served from ``llm_response_cache`` (``cached = True``).
+ * cache_hit_rate_percentage (Decimal): Cache hit percentage (``0.00..100.00``).
+ * prompt_tokens (int): Cumulative input/prompt tokens.
+ * completion_tokens (int): Cumulative output/completion tokens.
+ * total_tokens (int): Sum of ``prompt_tokens + completion_tokens``.
+ * estimated_cost_usd (Decimal): Cumulative estimated USD spend (6 decimal places).
+ */
+export type LlmUsageBucket = {
+  cache_hit_rate_percentage: string;
+  cached_call_count: number;
+  call_count: number;
+  completion_tokens: number;
+  estimated_cost_usd: string;
+  key: string;
+  label?: string | null;
+  prompt_tokens: number;
+  total_tokens: number;
+};
 
 export type PaginatedResponseDocumentChunkRead = {
   items: Array<DocumentChunkRead>;
@@ -1120,6 +1223,69 @@ export type SyllabusTopicUpdate = {
 };
 
 /**
+ * Recursive syllabus topic node enriched with bibliography coverage and performance rollup.
+ *
+ * Direct metrics count completed simulation questions explicitly tagged to this topic.
+ * Rollup metrics aggregate this topic together with all descendant topics in its subtree.
+ * Accuracy percentages are ``None`` when zero questions have been evaluated for that scope.
+ *
+ * Attributes:
+ * id (UUID): Syllabus topic UUID.
+ * parent_id (UUID | None): Parent topic UUID, or ``None`` for root nodes.
+ * code (str | None): Optional syllabus code (e.g., ``"1.1"``).
+ * title (str): Human-readable topic title.
+ * description (str | None): Optional syllabus topic description.
+ * order_index (int): Zero-based sibling sort index.
+ * depth (int): Hierarchy depth (``0`` for roots).
+ * direct_chunk_count (int): Distinct active bibliography chunks linked directly to this node.
+ * total_chunk_count (int): Distinct active bibliography chunks across this node's subtree.
+ * past_question_count (int): Distinct active past-exam questions across this node's subtree.
+ * direct_total_questions (int): Completed simulation questions directly on this topic.
+ * direct_answered_count (int): Non-blank direct answers (correct + wrong).
+ * direct_correct_count (int): Direct correct answers.
+ * direct_wrong_count (int): Direct wrong answers.
+ * direct_blank_count (int): Direct blank answers.
+ * direct_accuracy_percentage (Decimal | None): Direct accuracy percentage (``0.00..100.00``)
+ * or ``None`` when ``direct_total_questions == 0``.
+ * total_questions (int): Subtree rollup of completed simulation questions.
+ * answered_count (int): Subtree rollup of non-blank answers (correct + wrong).
+ * correct_count (int): Subtree rollup of correct answers.
+ * wrong_count (int): Subtree rollup of wrong answers.
+ * blank_count (int): Subtree rollup of blank answers.
+ * accuracy_percentage (Decimal | None): Subtree rollup accuracy percentage
+ * (``0.00..100.00``) or ``None`` when ``total_questions == 0``.
+ * is_critical_gap (bool): ``True`` when ``total_questions > 0`` and
+ * ``accuracy_percentage < 60.00``.
+ * children (list[TopicPerformanceNode]): Ordered child topic analytics nodes.
+ */
+export type TopicPerformanceNode = {
+  accuracy_percentage: string | null;
+  answered_count: number;
+  blank_count: number;
+  children?: Array<TopicPerformanceNode>;
+  code: string | null;
+  correct_count: number;
+  depth: number;
+  description: string | null;
+  direct_accuracy_percentage: string | null;
+  direct_answered_count: number;
+  direct_blank_count: number;
+  direct_chunk_count: number;
+  direct_correct_count: number;
+  direct_total_questions: number;
+  direct_wrong_count: number;
+  id: string;
+  is_critical_gap: boolean;
+  order_index: number;
+  parent_id: string | null;
+  past_question_count: number;
+  title: string;
+  total_chunk_count: number;
+  total_questions: number;
+  wrong_count: number;
+};
+
+/**
  * Outcome status recorded for an agent execution trace step.
  */
 export type TraceStatus = "success" | "rejected" | "error";
@@ -1133,6 +1299,40 @@ export type ValidationError = {
   msg: string;
   type: string;
 };
+
+export type GetLlmUsageAnalyticsData = {
+  body?: never;
+  path?: never;
+  query?: {
+    exam_id?: string | null;
+    days?: number;
+  };
+  url: "/api/v1/analytics/llm-usage";
+};
+
+export type GetLlmUsageAnalyticsErrors = {
+  /**
+   * Not Found
+   */
+  404: ProblemDetail;
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetLlmUsageAnalyticsError =
+  GetLlmUsageAnalyticsErrors[keyof GetLlmUsageAnalyticsErrors];
+
+export type GetLlmUsageAnalyticsResponses = {
+  /**
+   * Successful Response
+   */
+  200: LlmUsageAnalyticsResponse;
+};
+
+export type GetLlmUsageAnalyticsResponse =
+  GetLlmUsageAnalyticsResponses[keyof GetLlmUsageAnalyticsResponses];
 
 export type ListExamsData = {
   body?: never;
@@ -1279,6 +1479,39 @@ export type UpdateExamResponses = {
 };
 
 export type UpdateExamResponse = UpdateExamResponses[keyof UpdateExamResponses];
+
+export type GetExamTopicAnalyticsData = {
+  body?: never;
+  path: {
+    exam_id: string;
+  };
+  query?: never;
+  url: "/api/v1/exams/{exam_id}/analytics/topics";
+};
+
+export type GetExamTopicAnalyticsErrors = {
+  /**
+   * Not Found
+   */
+  404: ProblemDetail;
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetExamTopicAnalyticsError =
+  GetExamTopicAnalyticsErrors[keyof GetExamTopicAnalyticsErrors];
+
+export type GetExamTopicAnalyticsResponses = {
+  /**
+   * Successful Response
+   */
+  200: ExamTopicAnalyticsResponse;
+};
+
+export type GetExamTopicAnalyticsResponse =
+  GetExamTopicAnalyticsResponses[keyof GetExamTopicAnalyticsResponses];
 
 export type ListDocumentsData = {
   body?: never;
