@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.7.0](https://github.com/gauloish/scholia/compare/scholia-v0.6.0...scholia-v0.7.0) (2026-12-28)
+
+
+### Features
+
+* **rag:** implement embeddings service, bm25 sparse encoder and qdrant hybrid store ([#15](https://github.com/gauloish/scholia/issues/15)) ([7c9d5cb](https://github.com/gauloish/scholia/commit/7c9d5cbc6e44b42701652619d64fe32171fa55b8))
+* **rag:** implement embeddings, bm25 encoder and qdrant hybrid store ([161d54a](https://github.com/gauloish/scholia/commit/161d54adc6293ac6171cfd6f0b68b6f3098b3a54))
+* **system:** wire embedding guard, reindex endpoint and vector purges ([155a882](https://github.com/gauloish/scholia/commit/155a882deaaf0f99cb84b6e8b5a24cd55b9ec61c))
+
 ## [0.6.0](https://github.com/gauloish/scholia/compare/scholia-v0.5.0...scholia-v0.6.0) (2026-12-28)
 
 
