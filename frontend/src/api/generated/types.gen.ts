@@ -55,6 +55,184 @@ export type AgentExecutionTraceRead = {
   trace_id: string;
 };
 
+export type BodyUploadDocument = {
+  allow_vlm_fallback?: boolean;
+  answer_key_file?: (Blob | File) | null;
+  answer_key_text?: string | null;
+  author?: string | null;
+  board?: string | null;
+  doc_type: DocType;
+  exam_year?: number | null;
+  file: Blob | File;
+  page_range_end?: number | null;
+  page_range_start?: number | null;
+  topic_ids?: Array<string> | null;
+  work_title?: string | null;
+};
+
+/**
+ * Canonical source document types driving specialized ingestion pipelines.
+ */
+export type DocType = "syllabus" | "bibliography" | "past_exam";
+
+/**
+ * Bibliographic chunk representation returned by ``GET .../documents/{id}/chunks``.
+ *
+ * Attributes:
+ * id (UUID): Unique chunk identifier (mirrored 1:1 with Qdrant ``point_id``).
+ * exam_id (UUID): Owning exam UUID.
+ * document_id (UUID): Source document UUID.
+ * chunk_index (int): Zero-based ordinal index of the chunk within the document.
+ * content (str): Clean Markdown/LaTeX chunk text used for scholia grounding.
+ * content_hash (str): SHA-256 digest of the normalized chunk text.
+ * token_count (int): Estimated token count of the chunk.
+ * work_title (str): Work title displayed in citations.
+ * author (str | None): Author name if available.
+ * chapter (str | None): Chapter heading extracted via TOC/structure.
+ * section (str | None): Immediate section heading if available.
+ * page_start (int | None): 1-based starting page number.
+ * page_end (int | None): 1-based ending page number.
+ * is_active (bool): Whether the chunk is active for retrieval and grounding.
+ * topic_ids (list[UUID]): Linked syllabus topic UUIDs.
+ * created_at (datetime): UTC creation timestamp.
+ */
+export type DocumentChunkRead = {
+  author: string | null;
+  chapter: string | null;
+  chunk_index: number;
+  content: string;
+  content_hash: string;
+  created_at: string;
+  document_id: string;
+  exam_id: string;
+  id: string;
+  is_active: boolean;
+  page_end: number | null;
+  page_start: number | null;
+  section: string | null;
+  token_count: number;
+  topic_ids: Array<string>;
+  work_title: string;
+};
+
+/**
+ * Detailed document view including extracted chunk and past-question counts.
+ *
+ * Attributes:
+ * chunk_count (int): Total persisted bibliographic chunks extracted from this document.
+ * past_question_count (int): Total persisted past-exam questions extracted from this doc.
+ */
+export type DocumentDetail = {
+  author: string | null;
+  board: string | null;
+  chunk_count?: number;
+  created_at: string;
+  default_topic_ids: Array<string>;
+  doc_type: DocType;
+  error_message: string | null;
+  exam_id: string;
+  exam_year: number | null;
+  has_answer_key: boolean;
+  id: string;
+  mime_type: string;
+  original_filename: string;
+  page_range_end: number | null;
+  page_range_start: number | null;
+  past_question_count?: number;
+  sha256: string;
+  size_bytes: number;
+  status: DocumentStatus;
+  total_pages: number | null;
+  updated_at: string;
+  vlm_pages_used: number;
+  work_title: string | null;
+};
+
+/**
+ * Canonical summary representation of a logical document attached to an exam.
+ *
+ * Attributes:
+ * id (UUID): Logical document identifier.
+ * exam_id (UUID): Owning exam UUID.
+ * doc_type (DocType): Document class driving the ingestion pipeline.
+ * sha256 (str): Lowercase 64-character SHA-256 hash of the primary blob.
+ * original_filename (str): Original uploaded filename.
+ * mime_type (str): Validated MIME type of the primary stored blob.
+ * size_bytes (int): Exact byte size of the primary stored blob.
+ * work_title (str | None): Optional title used in bibliographic scholia citations.
+ * author (str | None): Optional author or organizer name.
+ * board (str | None): Optional examination board (for ``past_exam``).
+ * exam_year (int | None): Optional exam year (for ``past_exam``).
+ * page_range_start (int | None): Optional 1-based start page filter.
+ * page_range_end (int | None): Optional 1-based end page filter.
+ * default_topic_ids (list[UUID]): Pre-selected syllabus topic UUIDs linked on upload.
+ * status (DocumentStatus): Consolidated ingestion lifecycle status.
+ * total_pages (int | None): Total page count detected during parsing.
+ * vlm_pages_used (int): Pages processed via selective multimodal VLM fallback.
+ * error_message (str | None): Summary of the latest ingestion failure if failed.
+ * has_answer_key (bool): Whether an answer key file or text was attached.
+ * created_at (datetime): UTC creation timestamp.
+ * updated_at (datetime): Last UTC modification timestamp.
+ */
+export type DocumentRead = {
+  author: string | null;
+  board: string | null;
+  created_at: string;
+  default_topic_ids: Array<string>;
+  doc_type: DocType;
+  error_message: string | null;
+  exam_id: string;
+  exam_year: number | null;
+  has_answer_key: boolean;
+  id: string;
+  mime_type: string;
+  original_filename: string;
+  page_range_end: number | null;
+  page_range_start: number | null;
+  sha256: string;
+  size_bytes: number;
+  status: DocumentStatus;
+  total_pages: number | null;
+  updated_at: string;
+  vlm_pages_used: number;
+  work_title: string | null;
+};
+
+/**
+ * Consolidated document ingestion lifecycle statuses.
+ */
+export type DocumentStatus = "pending" | "processing" | "ready" | "failed";
+
+/**
+ * Partial metadata update payload for ``PATCH /api/v1/exams/{exam_id}/documents/{doc_id}``.
+ *
+ * Attributes:
+ * work_title (str | None): Updated or cleared work title for scholia citations.
+ * author (str | None): Updated or cleared author name.
+ * board (str | None): Updated or cleared examination board.
+ * exam_year (int | None): Updated or cleared exam year (``1990..2100``).
+ * default_topic_ids (list[UUID] | None): Replacement list of linked syllabus topic UUIDs.
+ */
+export type DocumentUpdate = {
+  author?: string | null;
+  board?: string | null;
+  default_topic_ids?: Array<string> | null;
+  exam_year?: number | null;
+  work_title?: string | null;
+};
+
+/**
+ * Asynchronous ``202 Accepted`` response returned on document upload and reprocess.
+ *
+ * Attributes:
+ * document (DocumentRead): Persisted logical document row in ``pending`` status.
+ * job (JobRead): Enqueued ``ingest_*`` background job tracking extraction progress.
+ */
+export type DocumentUploadResponse = {
+  document: DocumentRead;
+  job: JobRead;
+};
+
 /**
  * Bibliographic coverage summary reported on ``GET /api/v1/exams/{exam_id}``.
  *
@@ -341,6 +519,22 @@ export type JobType =
   | "ingest_past_exam"
   | "generate_simulation"
   | "reindex_embeddings";
+
+export type PaginatedResponseDocumentChunkRead = {
+  items: Array<DocumentChunkRead>;
+  page: number;
+  page_size: number;
+  total: number;
+  total_pages: number;
+};
+
+export type PaginatedResponseDocumentRead = {
+  items: Array<DocumentRead>;
+  page: number;
+  page_size: number;
+  total: number;
+  total_pages: number;
+};
 
 export type PaginatedResponseExamListItem = {
   items: Array<ExamListItem>;
@@ -673,6 +867,256 @@ export type UpdateExamResponses = {
 };
 
 export type UpdateExamResponse = UpdateExamResponses[keyof UpdateExamResponses];
+
+export type ListDocumentsData = {
+  body?: never;
+  path: {
+    exam_id: string;
+  };
+  query?: {
+    doc_type?: DocType | null;
+    status?: DocumentStatus | null;
+    page?: number;
+    page_size?: number;
+  };
+  url: "/api/v1/exams/{exam_id}/documents";
+};
+
+export type ListDocumentsErrors = {
+  /**
+   * Not Found
+   */
+  404: ProblemDetail;
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ListDocumentsError = ListDocumentsErrors[keyof ListDocumentsErrors];
+
+export type ListDocumentsResponses = {
+  /**
+   * Successful Response
+   */
+  200: PaginatedResponseDocumentRead;
+};
+
+export type ListDocumentsResponse = ListDocumentsResponses[keyof ListDocumentsResponses];
+
+export type UploadDocumentData = {
+  body: BodyUploadDocument;
+  path: {
+    exam_id: string;
+  };
+  query?: never;
+  url: "/api/v1/exams/{exam_id}/documents";
+};
+
+export type UploadDocumentErrors = {
+  /**
+   * Bad Request
+   */
+  400: ProblemDetail;
+  /**
+   * Not Found
+   */
+  404: ProblemDetail;
+  /**
+   * Conflict
+   */
+  409: ProblemDetail;
+  /**
+   * Request Entity Too Large
+   */
+  413: ProblemDetail;
+  /**
+   * Unsupported Media Type
+   */
+  415: ProblemDetail;
+  /**
+   * Unprocessable Entity
+   */
+  422: ProblemDetail;
+};
+
+export type UploadDocumentError = UploadDocumentErrors[keyof UploadDocumentErrors];
+
+export type UploadDocumentResponses = {
+  /**
+   * Successful Response
+   */
+  202: DocumentUploadResponse;
+};
+
+export type UploadDocumentResponse = UploadDocumentResponses[keyof UploadDocumentResponses];
+
+export type DeleteDocumentData = {
+  body?: never;
+  path: {
+    exam_id: string;
+    document_id: string;
+  };
+  query?: never;
+  url: "/api/v1/exams/{exam_id}/documents/{document_id}";
+};
+
+export type DeleteDocumentErrors = {
+  /**
+   * Not Found
+   */
+  404: ProblemDetail;
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type DeleteDocumentError = DeleteDocumentErrors[keyof DeleteDocumentErrors];
+
+export type DeleteDocumentResponses = {
+  /**
+   * Successful Response
+   */
+  204: void;
+};
+
+export type DeleteDocumentResponse = DeleteDocumentResponses[keyof DeleteDocumentResponses];
+
+export type GetDocumentData = {
+  body?: never;
+  path: {
+    exam_id: string;
+    document_id: string;
+  };
+  query?: never;
+  url: "/api/v1/exams/{exam_id}/documents/{document_id}";
+};
+
+export type GetDocumentErrors = {
+  /**
+   * Not Found
+   */
+  404: ProblemDetail;
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetDocumentError = GetDocumentErrors[keyof GetDocumentErrors];
+
+export type GetDocumentResponses = {
+  /**
+   * Successful Response
+   */
+  200: DocumentDetail;
+};
+
+export type GetDocumentResponse = GetDocumentResponses[keyof GetDocumentResponses];
+
+export type UpdateDocumentData = {
+  body: DocumentUpdate;
+  path: {
+    exam_id: string;
+    document_id: string;
+  };
+  query?: never;
+  url: "/api/v1/exams/{exam_id}/documents/{document_id}";
+};
+
+export type UpdateDocumentErrors = {
+  /**
+   * Not Found
+   */
+  404: ProblemDetail;
+  /**
+   * Unprocessable Entity
+   */
+  422: ProblemDetail;
+};
+
+export type UpdateDocumentError = UpdateDocumentErrors[keyof UpdateDocumentErrors];
+
+export type UpdateDocumentResponses = {
+  /**
+   * Successful Response
+   */
+  200: DocumentRead;
+};
+
+export type UpdateDocumentResponse = UpdateDocumentResponses[keyof UpdateDocumentResponses];
+
+export type ListDocumentChunksData = {
+  body?: never;
+  path: {
+    exam_id: string;
+    document_id: string;
+  };
+  query?: {
+    page?: number;
+    page_size?: number;
+  };
+  url: "/api/v1/exams/{exam_id}/documents/{document_id}/chunks";
+};
+
+export type ListDocumentChunksErrors = {
+  /**
+   * Not Found
+   */
+  404: ProblemDetail;
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ListDocumentChunksError = ListDocumentChunksErrors[keyof ListDocumentChunksErrors];
+
+export type ListDocumentChunksResponses = {
+  /**
+   * Successful Response
+   */
+  200: PaginatedResponseDocumentChunkRead;
+};
+
+export type ListDocumentChunksResponse =
+  ListDocumentChunksResponses[keyof ListDocumentChunksResponses];
+
+export type ReprocessDocumentData = {
+  body?: never;
+  path: {
+    exam_id: string;
+    document_id: string;
+  };
+  query?: {
+    allow_vlm_fallback?: boolean;
+  };
+  url: "/api/v1/exams/{exam_id}/documents/{document_id}/reprocess";
+};
+
+export type ReprocessDocumentErrors = {
+  /**
+   * Not Found
+   */
+  404: ProblemDetail;
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ReprocessDocumentError = ReprocessDocumentErrors[keyof ReprocessDocumentErrors];
+
+export type ReprocessDocumentResponses = {
+  /**
+   * Successful Response
+   */
+  202: DocumentUploadResponse;
+};
+
+export type ReprocessDocumentResponse =
+  ReprocessDocumentResponses[keyof ReprocessDocumentResponses];
 
 export type GetSyllabusTreeData = {
   body?: never;
