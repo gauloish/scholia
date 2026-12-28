@@ -232,6 +232,12 @@ describe("Exams feature (Dashboard, Zod Form, Edit, Delete, Overview)", () => {
           headers: { "Content-Type": "application/json" },
         });
       }
+      if (url.includes("/api/v1/exams/exam-1/syllabus")) {
+        return new Response(JSON.stringify([]), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
       if (url.includes("/api/v1/exams/exam-1/simulations")) {
         return new Response(
           JSON.stringify({
@@ -293,10 +299,8 @@ describe("Exams feature (Dashboard, Zod Form, Edit, Delete, Overview)", () => {
       "/simulations/sim-1/review",
     );
 
-    // Navigate to contextual placeholder route
+    // Navigate to contextual syllabus route
     fireEvent.click(screen.getByRole("link", { name: "Ementa" }));
-    expect(
-      await screen.findByRole("heading", { name: "Editor de Árvore da Ementa" }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Árvore da Ementa" })).toBeInTheDocument();
   });
 });

@@ -3,8 +3,11 @@ import { AppShell } from "@/components/layout/AppShell";
 import { JobProgressProvider } from "@/components/shared/JobProgressContext";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { DocumentsPage } from "@/features/documents/DocumentsPage";
 import { ExamOverviewPage } from "@/features/exams/ExamOverviewPage";
 import { ExamsDashboardPage } from "@/features/exams/ExamsDashboardPage";
+import { PastQuestionsPage } from "@/features/past-questions/PastQuestionsPage";
+import { SyllabusPage } from "@/features/syllabus/SyllabusPage";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ArrowLeft, Construction } from "lucide-react";
 import { type JSX, useState } from "react";
@@ -69,36 +72,9 @@ export function AppRoutes(): JSX.Element {
       <Route element={<AppShell />}>
         <Route path="/" element={<ExamsDashboardPage />} />
         <Route path="/exams/:examId" element={<ExamOverviewPage />} />
-        <Route
-          path="/exams/:examId/syllabus"
-          element={
-            <UpcomingRoutePlaceholder
-              title="Editor de Árvore da Ementa"
-              description="Importação de edital com filtro de páginas e edição hierárquica da árvore da ementa."
-              plannedPr="PR-15"
-            />
-          }
-        />
-        <Route
-          path="/exams/:examId/documents"
-          element={
-            <UpcomingRoutePlaceholder
-              title="Acervo de Bibliografia e Provas Antigas"
-              description="Upload multipart com deduplicação, gabarito separado e inspeção de chunks."
-              plannedPr="PR-15"
-            />
-          }
-        />
-        <Route
-          path="/exams/:examId/past-questions"
-          element={
-            <UpcomingRoutePlaceholder
-              title="Curadoria de Provas Antigas"
-              description="Filtros por banca/ano/tópico, edição rápida e controle de questões ativas."
-              plannedPr="PR-15"
-            />
-          }
-        />
+        <Route path="/exams/:examId/syllabus" element={<SyllabusPage />} />
+        <Route path="/exams/:examId/documents" element={<DocumentsPage />} />
+        <Route path="/exams/:examId/past-questions" element={<PastQuestionsPage />} />
         <Route
           path="/exams/:examId/simulations/new"
           element={
