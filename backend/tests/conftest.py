@@ -1,6 +1,10 @@
 import importlib
+import os
 from collections.abc import AsyncIterator
 from typing import Any
+
+# Prevent LiteLLM from attempting an external GitHub fetch for model pricing at import time.
+os.environ.setdefault("LITELLM_LOCAL_MODEL_COST_MAP", "True")
 
 import httpx
 import pytest

@@ -12,6 +12,7 @@ from collections.abc import Mapping
 
 from loguru import logger
 
+from scholia.ai.llm.traces import AgentTraceRepository
 from scholia.core.config import Settings, get_settings
 from scholia.core.logging import configure_logging
 from scholia.db.base import JobType
@@ -76,6 +77,7 @@ async def run_worker(
         settings=resolved_settings,
         session_factory=session_factory,
         handlers=handlers if handlers is not None else build_default_handlers(),
+        trace_repository=AgentTraceRepository(),
     )
     try:
         await worker.run(stop_event)
