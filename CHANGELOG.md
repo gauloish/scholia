@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.11.0](https://github.com/gauloish/scholia/compare/scholia-v0.10.0...scholia-v0.11.0) (2026-12-28)
+
+
+### Features
+
+* **simulations:** implement scoring engine, lifecycle api, and worker ([41abbff](https://github.com/gauloish/scholia/commit/41abbff0c59f2e1b82f61305cf723406463ef359))
+* **simulations:** implement simulation lifecycle, scoring engine and scholia projection api ([#23](https://github.com/gauloish/scholia/issues/23)) ([bb13296](https://github.com/gauloish/scholia/commit/bb132968bb725a87aecdfb8a16474d33e4250fa5))
+
 ## [0.10.0](https://github.com/gauloish/scholia/compare/scholia-v0.9.0...scholia-v0.10.0) (2026-12-28)
 
 
