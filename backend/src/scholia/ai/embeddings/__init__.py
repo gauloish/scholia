@@ -1,1 +1,1 @@
-"""Embedding protocols, LiteLLM dense embedder, and deterministic BM25 sparse encoder."""
+"""Embedding protocols, LiteLLM dense embedder, BM25 sparse encoder, guard, and reindexing."""
