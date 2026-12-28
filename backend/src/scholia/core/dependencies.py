@@ -18,6 +18,7 @@ from scholia.modules.documents.service import DocumentService
 from scholia.modules.exams.service import ExamService
 from scholia.modules.jobs.broker import JobEventBroker
 from scholia.modules.jobs.service import JobService
+from scholia.modules.past_questions.service import PastQuestionService
 from scholia.modules.syllabus.service import SyllabusService
 
 
@@ -187,4 +188,23 @@ def get_document_service(
         vector_store=vector_store,
         embedding_guard=EmbeddingConfigGuard(),
         settings=settings,
+    )
+
+
+def get_past_question_service(
+    vector_store: Annotated[VectorStore | None, Depends(get_optional_vector_store)],
+    embedding_service: Annotated[EmbeddingService | None, Depends(get_optional_embedding_service)],
+) -> PastQuestionService:
+    """Instantiate ``PastQuestionService`` wired with optional vector and embedding boundaries.
+
+    Args:
+        vector_store (VectorStore | None): Optional vector store for immediate curation sync.
+        embedding_service (EmbeddingService | None): Optional dense embedder for stem/option edits.
+
+    Returns:
+        PastQuestionService: Owner-scoped past-exam question curation service.
+    """
+    return PastQuestionService(
+        vector_store=vector_store,
+        embedding_service=embedding_service,
     )

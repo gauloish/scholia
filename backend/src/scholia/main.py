@@ -39,6 +39,7 @@ from scholia.modules.jobs.broker import JobEventBroker
 from scholia.modules.jobs.repository import JobRepository
 from scholia.modules.jobs.router import router as jobs_router
 from scholia.modules.jobs.schemas import JobRead
+from scholia.modules.past_questions.router import router as past_questions_router
 from scholia.modules.syllabus.router import router as syllabus_router
 
 ComponentHealth = Literal[
@@ -374,6 +375,7 @@ def create_app(
     app.include_router(exams_router, prefix=resolved_settings.api_v1_prefix)
     app.include_router(syllabus_router, prefix=resolved_settings.api_v1_prefix)
     app.include_router(documents_router, prefix=resolved_settings.api_v1_prefix)
+    app.include_router(past_questions_router, prefix=resolved_settings.api_v1_prefix)
     app.include_router(jobs_router, prefix=resolved_settings.api_v1_prefix)
 
     return app

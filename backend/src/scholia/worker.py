@@ -1,8 +1,8 @@
 """Async background worker entrypoint for the Docker Compose ``worker`` service.
 
 Drives the PostgreSQL ``SKIP LOCKED`` job runner, heartbeat leases, stale-lock recovery,
-embedding compatibility guard, and ``LISTEN/NOTIFY`` progress emissions defined in
-``docs/specs/03-data-storage-and-async.md`` and ``docs/specs/05-ingestion-and-rag.md``.
+embedding compatibility guard, ingestion pipelines, and ``LISTEN/NOTIFY`` progress emissions
+defined in ``docs/specs/03-data-storage-and-async.md`` and ``docs/specs/05-ingestion-and-rag.md``.
 """
 
 from __future__ import annotations
@@ -17,13 +17,25 @@ from scholia.ai.embeddings.guard import EmbeddingConfigGuard
 from scholia.ai.embeddings.litellm_embeddings import LiteLLMEmbeddingService
 from scholia.ai.embeddings.protocol import EmbeddingService
 from scholia.ai.embeddings.reindex import build_reindex_embeddings_handler
+from scholia.ai.llm.litellm_gateway import LiteLLMGateway
+from scholia.ai.llm.protocol import LLMGateway
 from scholia.ai.llm.traces import AgentTraceRepository
 from scholia.ai.retrieval.protocol import VectorStore
 from scholia.ai.retrieval.qdrant_store import QdrantVectorStore
 from scholia.core.config import Settings, get_settings
 from scholia.core.logging import configure_logging
+from scholia.core.storage.local import LocalFilesystemStorage
+from scholia.core.storage.protocol import StorageService
 from scholia.db.base import JobType
 from scholia.db.session import create_async_engine_from_settings, create_session_factory
+from scholia.modules.ingestion.parsers.hybrid_pdf_parser import HybridDocumentParser
+from scholia.modules.ingestion.parsers.protocol import DocumentParser
+from scholia.modules.ingestion.pipelines.handlers import (
+    IngestionDependencies,
+    build_ingest_bibliography_handler,
+    build_ingest_past_exam_handler,
+    build_ingest_syllabus_handler,
+)
 from scholia.modules.jobs.runner import JobHandler, JobWorker
 
 
@@ -31,6 +43,9 @@ def build_default_handlers(
     *,
     vector_store: VectorStore | None = None,
     embedding_service: EmbeddingService | None = None,
+    storage: StorageService | None = None,
+    parser: DocumentParser | None = None,
+    llm_gateway: LLMGateway | None = None,
 ) -> dict[JobType, JobHandler]:
     """Build the default worker handler registry for active domain pipelines.
 
@@ -39,10 +54,16 @@ def build_default_handlers(
             ``reindex_embeddings`` and ingestion handlers.
         embedding_service (EmbeddingService | None, optional): Dense embedding service
             required by ``reindex_embeddings`` and ingestion handlers.
+        storage (StorageService | None, optional): CAS object storage boundary required by
+            ``ingest_*`` handlers.
+        parser (DocumentParser | None, optional): Hybrid PDF/text parser required by
+            ``ingest_*`` handlers.
+        llm_gateway (LLMGateway | None, optional): LLM gateway required by ``ingest_syllabus``
+            and ``ingest_past_exam`` extraction agents.
 
     Returns:
         dict[JobType, JobHandler]: Mapping from ``JobType`` to async execution handler.
-            Additional ingestion and simulation handlers are registered in PR-10 and PR-12.
+            Simulation generation handler is registered in PR-12.
     """
     handlers: dict[JobType, JobHandler] = {}
     if vector_store is not None and embedding_service is not None:
@@ -50,6 +71,17 @@ def build_default_handlers(
             vector_store=vector_store,
             embedding_service=embedding_service,
         )
+        if storage is not None and parser is not None and llm_gateway is not None:
+            deps = IngestionDependencies(
+                storage=storage,
+                parser=parser,
+                embedding_service=embedding_service,
+                vector_store=vector_store,
+                llm_gateway=llm_gateway,
+            )
+            handlers[JobType.INGEST_SYLLABUS] = build_ingest_syllabus_handler(deps)
+            handlers[JobType.INGEST_BIBLIOGRAPHY] = build_ingest_bibliography_handler(deps)
+            handlers[JobType.INGEST_PAST_EXAM] = build_ingest_past_exam_handler(deps)
     return handlers
 
 
@@ -60,6 +92,9 @@ async def run_worker(
     handlers: Mapping[JobType, JobHandler] | None = None,
     vector_store: VectorStore | None = None,
     embedding_service: EmbeddingService | None = None,
+    storage: StorageService | None = None,
+    parser: DocumentParser | None = None,
+    llm_gateway: LLMGateway | None = None,
 ) -> None:
     """Initialize worker dependencies and run the ``SKIP LOCKED`` loop until shutdown signal.
 
@@ -73,6 +108,9 @@ async def run_worker(
         vector_store (VectorStore | None, optional): Optional ``VectorStore`` boundary override.
         embedding_service (EmbeddingService | None, optional): Optional ``EmbeddingService``
             boundary override.
+        storage (StorageService | None, optional): Optional ``StorageService`` boundary override.
+        parser (DocumentParser | None, optional): Optional ``DocumentParser`` boundary override.
+        llm_gateway (LLMGateway | None, optional): Optional ``LLMGateway`` boundary override.
     """
     resolved_settings = settings if settings is not None else get_settings()
     should_enable_db = resolved_settings.app_env != "test" if enable_db is None else enable_db
@@ -104,6 +142,9 @@ async def run_worker(
     created_qdrant_store: QdrantVectorStore | None = None
     active_vector_store: VectorStore | None = vector_store
     active_embedding_service: EmbeddingService | None = embedding_service
+    active_storage: StorageService | None = storage
+    active_llm_gateway: LLMGateway | None = llm_gateway
+    active_parser: DocumentParser | None = parser
 
     if handlers is None:
         if active_vector_store is None:
@@ -113,6 +154,19 @@ async def run_worker(
             active_embedding_service = LiteLLMEmbeddingService(
                 settings=resolved_settings,
                 session_factory=session_factory,
+            )
+        if active_storage is None:
+            active_storage = LocalFilesystemStorage(resolved_settings.storage_local_root)
+        if active_llm_gateway is None:
+            active_llm_gateway = LiteLLMGateway(
+                settings=resolved_settings,
+                session_factory=session_factory,
+            )
+        if active_parser is None:
+            active_parser = HybridDocumentParser(
+                settings=resolved_settings,
+                storage=active_storage,
+                llm_gateway=active_llm_gateway,
             )
 
     embedding_guard = EmbeddingConfigGuard()
@@ -143,6 +197,9 @@ async def run_worker(
         else build_default_handlers(
             vector_store=active_vector_store,
             embedding_service=active_embedding_service,
+            storage=active_storage,
+            parser=active_parser,
+            llm_gateway=active_llm_gateway,
         )
     )
     worker = JobWorker(
