@@ -24,6 +24,8 @@ from scholia.db.session import (
     create_async_engine_from_settings,
     create_session_factory,
 )
+from scholia.modules.jobs.broker import JobEventBroker
+from scholia.modules.jobs.router import router as jobs_router
 
 ComponentHealth = Literal["ok", "not_configured", "degraded", "error"]
 
@@ -165,14 +167,17 @@ def create_app(settings: Settings | None = None, *, enable_db: bool | None = Non
 
     @asynccontextmanager
     async def lifespan(application: FastAPI) -> AsyncIterator[None]:
-        """Manage async database engine lifecycle on ASGI startup and shutdown."""
+        """Manage async database engine and ``LISTEN/NOTIFY`` broker lifecycle on ASGI startup."""
+        broker: JobEventBroker = application.state.job_event_broker
         if should_enable_db:
             engine = create_async_engine_from_settings(resolved_settings)
             application.state.db_engine = engine
             application.state.session_factory = create_session_factory(engine)
+            await broker.start()
         try:
             yield
         finally:
+            await broker.stop()
             engine_to_close: AsyncEngine | None = getattr(application.state, "db_engine", None)
             if engine_to_close is not None and should_enable_db:
                 await engine_to_close.dispose()
@@ -192,6 +197,7 @@ def create_app(settings: Settings | None = None, *, enable_db: bool | None = Non
     app.state.settings = resolved_settings
     app.state.db_engine = None
     app.state.session_factory = None
+    app.state.job_event_broker = JobEventBroker(resolved_settings.database_url)
 
     app.add_middleware(RequestContextMiddleware)
     app.add_middleware(
@@ -203,5 +209,6 @@ def create_app(settings: Settings | None = None, *, enable_db: bool | None = Non
     )
     register_exception_handlers(app)
     app.include_router(_build_system_router(), prefix=resolved_settings.api_v1_prefix)
+    app.include_router(jobs_router, prefix=resolved_settings.api_v1_prefix)
 
     return app

@@ -1,6 +1,174 @@
 {
   "components": {
     "schemas": {
+      "AgentExecutionTraceRead": {
+        "description": "Structured execution trace step returned by ``GET /api/v1/jobs/{job_id}/traces``.\n\nAttributes:\n    id (UUID): Unique trace record identifier.\n    exam_id (UUID | None): Optional associated exam identifier.\n    job_id (UUID): Parent asynchronous job identifier.\n    trace_id (UUID): Correlation UUID grouping steps of a single workflow execution.\n    step_index (int): Zero-based ordinal sequence number within the job trace.\n    agent_role (str): Role of the agent emitting this trace step.\n    prompt_version (str): Versioned prompt template identifier (e.g., ``v1``).\n    model (str): Resolved LLM provider/model identifier used in this step.\n    retrieved_chunks_json (list[dict[str, Any]]): Retrieved RAG chunk references and scores.\n    few_shot_question_ids (list[str]): Past question IDs injected as style few-shots.\n    tool_calls_json (list[dict[str, Any]]): Tool invocations executed during the step.\n    raw_prompt_messages (list[dict[str, Any]] | None): Optional raw prompt payload\n        (subject to retention pruning).\n    structured_output_json (dict[str, Any] | None): Validated structured output emitted.\n    critic_verdict_json (dict[str, Any] | None): Critic verdict metadata if applicable.\n    latency_ms (int): End-to-end step execution latency in milliseconds.\n    status (TraceStatus): Step outcome (``success``, ``rejected``, or ``error``).\n    error_message (str | None): Optional diagnostic message on step failure.\n    created_at (datetime): UTC creation timestamp of the trace step.",
+        "properties": {
+          "agent_role": {
+            "title": "Agent Role",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "critic_verdict_json": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Critic Verdict Json"
+          },
+          "error_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Message"
+          },
+          "exam_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exam Id"
+          },
+          "few_shot_question_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Few Shot Question Ids",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "job_id": {
+            "format": "uuid",
+            "title": "Job Id",
+            "type": "string"
+          },
+          "latency_ms": {
+            "title": "Latency Ms",
+            "type": "integer"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "prompt_version": {
+            "title": "Prompt Version",
+            "type": "string"
+          },
+          "raw_prompt_messages": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raw Prompt Messages"
+          },
+          "retrieved_chunks_json": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Retrieved Chunks Json",
+            "type": "array"
+          },
+          "status": {
+            "$ref": "#/components/schemas/TraceStatus"
+          },
+          "step_index": {
+            "title": "Step Index",
+            "type": "integer"
+          },
+          "structured_output_json": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Structured Output Json"
+          },
+          "tool_calls_json": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Tool Calls Json",
+            "type": "array"
+          },
+          "trace_id": {
+            "format": "uuid",
+            "title": "Trace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "exam_id",
+          "job_id",
+          "trace_id",
+          "step_index",
+          "agent_role",
+          "prompt_version",
+          "model",
+          "retrieved_chunks_json",
+          "few_shot_question_ids",
+          "tool_calls_json",
+          "raw_prompt_messages",
+          "structured_output_json",
+          "critic_verdict_json",
+          "latency_ms",
+          "status",
+          "error_message",
+          "created_at"
+        ],
+        "title": "AgentExecutionTraceRead",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
       "HealthChecks": {
         "description": "Per-dependency health summary reported by ``GET /api/v1/health``.\n\nAttributes:\n    database (ComponentHealth): PostgreSQL connectivity status.\n    qdrant (ComponentHealth): Qdrant connectivity status.\n    embedding_config (ComponentHealth): ``system_embedding_config`` alignment status.",
         "properties": {
@@ -80,6 +248,272 @@
         "title": "HealthResponse",
         "type": "object"
       },
+      "JobRead": {
+        "description": "Full persistent state of an asynchronous background job.\n\nAttributes:\n    id (UUID): Unique job identifier.\n    exam_id (UUID | None): Optional parent exam scope associated with the job.\n    job_type (JobType): Canonical worker pipeline type.\n    status (JobStatus): Current lifecycle state of the job.\n    priority (int): Scheduling priority (higher runs first).\n    progress_current (int): Completed work units in the active stage.\n    progress_total (int): Total expected work units in the active stage.\n    stage_code (str | None): Machine-readable identifier of the current execution stage.\n    stage_message (str | None): Human-readable description of current progress.\n    payload_json (dict[str, Any]): Input parameters captured when the job was enqueued.\n    result_json (dict[str, Any] | None): Structured output summary persisted upon completion.\n    error_code (str | None): Canonical error code if the job failed or retried.\n    error_message (str | None): Detailed error diagnostic message if an error occurred.\n    attempts (int): Number of execution attempts claimed so far.\n    max_attempts (int): Maximum allowed attempts before transitioning to ``failed``.\n    next_run_at (datetime): Earliest UTC timestamp when the job is eligible to be claimed.\n    locked_by (str | None): Active worker identifier holding the execution lease.\n    locked_at (datetime | None): UTC timestamp when the current lease was acquired.\n    heartbeat_at (datetime | None): Last UTC heartbeat timestamp emitted by the active worker.\n    cancel_requested (bool): Whether cooperative cancellation has been requested.\n    completed_at (datetime | None): UTC timestamp when the job reached a terminal state.\n    created_at (datetime): UTC creation timestamp.\n    updated_at (datetime): Last UTC modification timestamp.",
+        "properties": {
+          "attempts": {
+            "title": "Attempts",
+            "type": "integer"
+          },
+          "cancel_requested": {
+            "title": "Cancel Requested",
+            "type": "boolean"
+          },
+          "completed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "error_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Message"
+          },
+          "exam_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exam Id"
+          },
+          "heartbeat_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Heartbeat At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "job_type": {
+            "$ref": "#/components/schemas/JobType"
+          },
+          "locked_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Locked At"
+          },
+          "locked_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Locked By"
+          },
+          "max_attempts": {
+            "title": "Max Attempts",
+            "type": "integer"
+          },
+          "next_run_at": {
+            "format": "date-time",
+            "title": "Next Run At",
+            "type": "string"
+          },
+          "payload_json": {
+            "additionalProperties": true,
+            "title": "Payload Json",
+            "type": "object"
+          },
+          "priority": {
+            "title": "Priority",
+            "type": "integer"
+          },
+          "progress_current": {
+            "title": "Progress Current",
+            "type": "integer"
+          },
+          "progress_total": {
+            "title": "Progress Total",
+            "type": "integer"
+          },
+          "result_json": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result Json"
+          },
+          "stage_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stage Code"
+          },
+          "stage_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stage Message"
+          },
+          "status": {
+            "$ref": "#/components/schemas/JobStatus"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "exam_id",
+          "job_type",
+          "status",
+          "priority",
+          "progress_current",
+          "progress_total",
+          "stage_code",
+          "stage_message",
+          "payload_json",
+          "result_json",
+          "error_code",
+          "error_message",
+          "attempts",
+          "max_attempts",
+          "next_run_at",
+          "locked_by",
+          "locked_at",
+          "heartbeat_at",
+          "cancel_requested",
+          "completed_at",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "JobRead",
+        "type": "object"
+      },
+      "JobStatus": {
+        "description": "State-machine statuses for background jobs.",
+        "enum": [
+          "pending",
+          "processing",
+          "ready",
+          "failed",
+          "cancelled"
+        ],
+        "title": "JobStatus",
+        "type": "string"
+      },
+      "JobType": {
+        "description": "Canonical asynchronous job types executed by the PostgreSQL SKIP LOCKED worker.",
+        "enum": [
+          "ingest_syllabus",
+          "ingest_bibliography",
+          "ingest_past_exam",
+          "generate_simulation",
+          "reindex_embeddings"
+        ],
+        "title": "JobType",
+        "type": "string"
+      },
+      "PaginatedResponse_JobRead_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/JobRead"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "page": {
+            "minimum": 1,
+            "title": "Page",
+            "type": "integer"
+          },
+          "page_size": {
+            "minimum": 1,
+            "title": "Page Size",
+            "type": "integer"
+          },
+          "total": {
+            "minimum": 0,
+            "title": "Total",
+            "type": "integer"
+          },
+          "total_pages": {
+            "minimum": 0,
+            "title": "Total Pages",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size",
+          "total_pages"
+        ],
+        "title": "PaginatedResponse[JobRead]",
+        "type": "object"
+      },
       "ProblemDetail": {
         "description": "Canonical RFC 9457 error response body emitted by all API error handlers.\n\nAttributes:\n    type (str): Stable URI identifying the problem type.\n    title (str): Short human-readable summary of the error class.\n    status (int): HTTP status code mirrored in the response header.\n    detail (str): Specific explanation of this occurrence.\n    error_code (str): Machine-readable snake_case domain error identifier.\n    instance (str): Request path where the error occurred.\n    request_id (str | None): Correlation UUID attached to the request context.\n    meta (dict[str, Any]): Optional structured metadata (e.g., ``uncovered_topic_ids``).",
         "properties": {
@@ -134,6 +568,56 @@
         ],
         "title": "ProblemDetail",
         "type": "object"
+      },
+      "TraceStatus": {
+        "description": "Outcome status recorded for an agent execution trace step.",
+        "enum": [
+          "success",
+          "rejected",
+          "error"
+        ],
+        "title": "TraceStatus",
+        "type": "string"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
       }
     }
   },
@@ -173,6 +657,342 @@
         "summary": "Check API and dependency health",
         "tags": [
           "system"
+        ]
+      }
+    },
+    "/api/v1/jobs": {
+      "get": {
+        "description": "Return a paginated list of owner-scoped jobs filterable by exam, status, and type.\n\nArgs:\n    owner_id (CurrentUserId): Resolved local or authenticated owner UUID.\n    session (DbSession): Request-scoped async database session.\n    job_service (JobServiceDep): Domain job service.\n    exam_id (UUID | None, optional): Filter jobs linked to a specific exam.\n    job_status (JobStatus | None, optional): Filter jobs by lifecycle status (query ``status``).\n    job_type (JobType | None, optional): Filter jobs by pipeline type.\n    page (int, optional): 1-based page number (``>= 1``). Defaults to ``1``.\n    page_size (int, optional): Items per page (``1..100``). Defaults to ``20``.\n\nReturns:\n    PaginatedResponse[JobRead]: Paginated list of matching job records.",
+        "operationId": "listJobs",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "exam_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Exam Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/JobStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "job_type",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/JobType"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Job Type"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Page Size",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedResponse_JobRead_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List asynchronous jobs",
+        "tags": [
+          "jobs"
+        ]
+      }
+    },
+    "/api/v1/jobs/{job_id}": {
+      "get": {
+        "description": "Return full persistent state for a single owner-scoped asynchronous job.\n\nArgs:\n    job_id (UUID): Target job UUID.\n    owner_id (CurrentUserId): Resolved local or authenticated owner UUID.\n    session (DbSession): Request-scoped async database session.\n    job_service (JobServiceDep): Domain job service.\n\nReturns:\n    JobRead: Full job state used for initial hydration and REST fallback polling.",
+        "operationId": "getJob",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get asynchronous job details",
+        "tags": [
+          "jobs"
+        ]
+      }
+    },
+    "/api/v1/jobs/{job_id}/cancel": {
+      "post": {
+        "description": "Cancel a pending job immediately or request cooperative cancellation of a running job.\n\nArgs:\n    job_id (UUID): Target job UUID.\n    owner_id (CurrentUserId): Resolved local or authenticated owner UUID.\n    session (DbSession): Request-scoped async database session.\n    job_service (JobServiceDep): Domain job service.\n\nReturns:\n    JobRead: Updated job state reflecting immediate cancellation or pending cooperative stop.",
+        "operationId": "cancelJob",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cancel or request cancellation of an asynchronous job",
+        "tags": [
+          "jobs"
+        ]
+      }
+    },
+    "/api/v1/jobs/{job_id}/events": {
+      "get": {
+        "description": "Stream an initial ``snapshot`` followed by live ``LISTEN/NOTIFY`` SSE job events.\n\nValidates job existence and ``owner_id`` before opening the stream (returning RFC 9457\n``404`` otherwise), avoids pinning a PostgreSQL pool connection for the stream lifetime,\nand closes automatically once a terminal status (``ready``, ``failed``, ``cancelled``) is sent.\n\nArgs:\n    job_id (UUID): Target job UUID to observe.\n    request (Request): Incoming FastAPI request for disconnect detection and app state access.\n    owner_id (CurrentUserId): Resolved local or authenticated owner UUID.\n    job_service (JobServiceDep): Domain job service used for initial/post-subscribe snapshots.\n    broker (JobEventBrokerDep): Process-wide ``LISTEN/NOTIFY`` fan-out broker.\n    settings (AppSettingsDep): Application settings supplying ``sse_keepalive_seconds``.\n\nReturns:\n    StreamingResponse: ``text/event-stream`` response delivering ``snapshot``, ``progress``,\n        ``ready``, ``failed``, ``cancelled``, and ``: ping`` keep-alive frames.",
+        "operationId": "streamJobEvents",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Server-Sent Events stream of job progress and terminal updates."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Stream real-time job progress events over SSE",
+        "tags": [
+          "jobs"
+        ]
+      }
+    },
+    "/api/v1/jobs/{job_id}/traces": {
+      "get": {
+        "description": "Return ordered ``agent_execution_traces`` steps captured for an owner-scoped job.\n\nArgs:\n    job_id (UUID): Parent job UUID.\n    owner_id (CurrentUserId): Resolved local or authenticated owner UUID.\n    session (DbSession): Request-scoped async database session.\n    job_service (JobServiceDep): Domain job service.\n\nReturns:\n    list[AgentExecutionTraceRead]: Ordered trace steps including retrieved chunks and verdicts.",
+        "operationId": "listJobTraces",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AgentExecutionTraceRead"
+                  },
+                  "title": "Response Listjobtraces",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List ordered agent execution traces for a job",
+        "tags": [
+          "jobs"
         ]
       }
     }
