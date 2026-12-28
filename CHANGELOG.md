@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.5.0](https://github.com/gauloish/scholia/compare/scholia-v0.4.0...scholia-v0.5.0) (2026-12-28)
+
+
+### Features
+
+* **documents:** add upload validation, 2-level dedup repo, and blob GC ([6948608](https://github.com/gauloish/scholia/commit/69486085da3e11870bf7cc6201546c27f2a49f28))
+* **documents:** implement multipart upload, two-level sha256 deduplication and document lifecycle ([#10](https://github.com/gauloish/scholia/issues/10)) ([42bbaf0](https://github.com/gauloish/scholia/commit/42bbaf0ff579e67da99945dc3b69b15d2b3065d7))
+* **documents:** wire documents API, exam cascade blob GC, and tests ([b21c3fc](https://github.com/gauloish/scholia/commit/b21c3fc573e40839268a7b9aacb2bdf53fafa9f4))
+
 ## [0.4.0](https://github.com/gauloish/scholia/compare/scholia-v0.3.0...scholia-v0.4.0) (2026-12-28)
 
 
