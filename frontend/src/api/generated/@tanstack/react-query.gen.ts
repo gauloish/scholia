@@ -25,6 +25,7 @@ import {
   cancelJob,
   streamJobEvents,
   listJobTraces,
+  reindexEmbeddings,
 } from "../sdk.gen";
 import {
   queryOptions,
@@ -88,6 +89,9 @@ import type {
   CancelJobResponse,
   StreamJobEventsData,
   ListJobTracesData,
+  ReindexEmbeddingsData,
+  ReindexEmbeddingsError,
+  ReindexEmbeddingsResponse,
 } from "../types.gen";
 import { client as _heyApiClient } from "../client.gen";
 
@@ -851,4 +855,40 @@ export const listJobTracesOptions = (options: Options<ListJobTracesData>) => {
     },
     queryKey: listJobTracesQueryKey(options),
   });
+};
+
+export const reindexEmbeddingsQueryKey = (options?: Options<ReindexEmbeddingsData>) =>
+  createQueryKey("reindexEmbeddings", options);
+
+export const reindexEmbeddingsOptions = (options?: Options<ReindexEmbeddingsData>) => {
+  return queryOptions({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await reindexEmbeddings({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: reindexEmbeddingsQueryKey(options),
+  });
+};
+
+export const reindexEmbeddingsMutation = (options?: Partial<Options<ReindexEmbeddingsData>>) => {
+  const mutationOptions: UseMutationOptions<
+    ReindexEmbeddingsResponse,
+    ReindexEmbeddingsError,
+    Options<ReindexEmbeddingsData>
+  > = {
+    mutationFn: async (localOptions) => {
+      const { data } = await reindexEmbeddings({
+        ...options,
+        ...localOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
 };

@@ -342,6 +342,37 @@ class DocumentRepository:
         )
         return chunk_count, pq_count
 
+    async def list_document_point_ids(
+        self,
+        session: AsyncSession,
+        *,
+        document_id: UUID,
+    ) -> tuple[list[UUID], list[UUID]]:
+        """Return chunk and past-question UUIDs belonging to ``document_id`` for vector sync.
+
+        Args:
+            session (AsyncSession): Active database session.
+            document_id (UUID): Target document UUID.
+
+        Returns:
+            tuple[list[UUID], list[UUID]]: Pair ``(chunk_ids, past_question_ids)``.
+        """
+        chunk_ids = list(
+            (
+                await session.scalars(
+                    select(DocumentChunk.id).where(DocumentChunk.document_id == document_id)
+                )
+            ).all()
+        )
+        pq_ids = list(
+            (
+                await session.scalars(
+                    select(PastQuestion.id).where(PastQuestion.document_id == document_id)
+                )
+            ).all()
+        )
+        return chunk_ids, pq_ids
+
     async def list_chunks(
         self,
         session: AsyncSession,

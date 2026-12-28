@@ -1562,7 +1562,8 @@
               "ok",
               "not_configured",
               "degraded",
-              "error"
+              "error",
+              "embedding_config_mismatch"
             ],
             "title": "Database",
             "type": "string"
@@ -1572,7 +1573,8 @@
               "ok",
               "not_configured",
               "degraded",
-              "error"
+              "error",
+              "embedding_config_mismatch"
             ],
             "title": "Embedding Config",
             "type": "string"
@@ -1582,7 +1584,8 @@
               "ok",
               "not_configured",
               "degraded",
-              "error"
+              "error",
+              "embedding_config_mismatch"
             ],
             "title": "Qdrant",
             "type": "string"
@@ -2971,6 +2974,16 @@
               }
             },
             "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Service Unavailable"
           }
         },
         "summary": "Upload a syllabus, bibliography, or past exam document for async ingestion",
@@ -3323,6 +3336,16 @@
               }
             },
             "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Service Unavailable"
           }
         },
         "summary": "Clear extracted artifacts and re-enqueue document ingestion",
@@ -3682,7 +3705,7 @@
     },
     "/api/v1/health": {
       "get": {
-        "description": "Return API readiness metadata and dependency health probes.\n\nArgs:\n    request (Request): Current FastAPI request providing app state settings.\n    _owner_id (CurrentUserId): Resolved local/authenticated owner identity.\n\nReturns:\n    HealthResponse: Structured health payload including version and dependency flags.",
+        "description": "Return API readiness metadata and live dependency health probes.\n\nArgs:\n    request (Request): Current FastAPI request providing app state settings.\n    _owner_id (CurrentUserId): Resolved local/authenticated owner identity.\n\nReturns:\n    HealthResponse: Structured health payload including version and dependency flags.",
         "operationId": "getHealth",
         "responses": {
           "200": {
@@ -4045,6 +4068,38 @@
         "summary": "List ordered agent execution traces for a job",
         "tags": [
           "jobs"
+        ]
+      }
+    },
+    "/api/v1/system/reindex-embeddings": {
+      "post": {
+        "description": "Enqueue a ``reindex_embeddings`` worker job rebuilding Qdrant from PostgreSQL.\n\nArgs:\n    owner_id (CurrentUserId): Resolved local or authenticated owner UUID.\n    session (AsyncSession): Request-scoped async PostgreSQL session.\n    settings (Settings): Active runtime settings providing target model and retries.\n\nReturns:\n    JobRead: Newly created ``reindex_embeddings`` job record (``202 Accepted``).",
+        "operationId": "reindexEmbeddings",
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Enqueue full vector reindexing after an embedding model change",
+        "tags": [
+          "system"
         ]
       }
     }

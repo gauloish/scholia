@@ -6,6 +6,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from scholia.ai.retrieval.protocol import VectorStore
 from scholia.core.errors import ResourceNotFoundError
 from scholia.core.schemas import PaginatedResponse
 from scholia.core.storage.protocol import StorageService
@@ -30,6 +31,7 @@ class ExamService:
         *,
         document_repository: DocumentRepository | None = None,
         storage: StorageService | None = None,
+        vector_store: VectorStore | None = None,
     ) -> None:
         """Initialize the exam service.
 
@@ -40,10 +42,13 @@ class ExamService:
                 repository used to collect blob references for safe GC upon exam deletion.
             storage (StorageService | None, optional): Optional object storage boundary used to
                 remove orphaned physical blobs and derived directories post-commit.
+            vector_store (VectorStore | None, optional): Optional vector store boundary used to
+                purge all exam points post-commit.
         """
         self._repository = repository if repository is not None else ExamRepository()
         self._document_repository = document_repository
         self._storage = storage
+        self._vector_store = vector_store
 
     async def list_exams(
         self,
@@ -212,6 +217,9 @@ class ExamService:
             else []
         )
         await session.commit()
+
+        if self._vector_store is not None:
+            await self._vector_store.delete_by_exam(owner_id, exam.id)
 
         if self._storage is not None:
             for storage_key in orphan_storage_keys:

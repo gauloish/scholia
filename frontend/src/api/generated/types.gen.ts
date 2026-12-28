@@ -426,9 +426,9 @@ export type HttpValidationError = {
  * embedding_config (ComponentHealth): ``system_embedding_config`` alignment status.
  */
 export type HealthChecks = {
-  database: "ok" | "not_configured" | "degraded" | "error";
-  embedding_config: "ok" | "not_configured" | "degraded" | "error";
-  qdrant: "ok" | "not_configured" | "degraded" | "error";
+  database: "ok" | "not_configured" | "degraded" | "error" | "embedding_config_mismatch";
+  embedding_config: "ok" | "not_configured" | "degraded" | "error" | "embedding_config_mismatch";
+  qdrant: "ok" | "not_configured" | "degraded" | "error" | "embedding_config_mismatch";
 };
 
 /**
@@ -938,6 +938,10 @@ export type UploadDocumentErrors = {
    * Unprocessable Entity
    */
   422: ProblemDetail;
+  /**
+   * Service Unavailable
+   */
+  503: ProblemDetail;
 };
 
 export type UploadDocumentError = UploadDocumentErrors[keyof UploadDocumentErrors];
@@ -1104,6 +1108,10 @@ export type ReprocessDocumentErrors = {
    * Validation Error
    */
   422: HttpValidationError;
+  /**
+   * Service Unavailable
+   */
+  503: ProblemDetail;
 };
 
 export type ReprocessDocumentError = ReprocessDocumentErrors[keyof ReprocessDocumentErrors];
@@ -1475,6 +1483,32 @@ export type ListJobTracesResponses = {
 };
 
 export type ListJobTracesResponse = ListJobTracesResponses[keyof ListJobTracesResponses];
+
+export type ReindexEmbeddingsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/api/v1/system/reindex-embeddings";
+};
+
+export type ReindexEmbeddingsErrors = {
+  /**
+   * Service Unavailable
+   */
+  503: ProblemDetail;
+};
+
+export type ReindexEmbeddingsError = ReindexEmbeddingsErrors[keyof ReindexEmbeddingsErrors];
+
+export type ReindexEmbeddingsResponses = {
+  /**
+   * Successful Response
+   */
+  202: JobRead;
+};
+
+export type ReindexEmbeddingsResponse =
+  ReindexEmbeddingsResponses[keyof ReindexEmbeddingsResponses];
 
 export type ClientOptions = {
   baseUrl: `${string}://${string}` | (string & {});

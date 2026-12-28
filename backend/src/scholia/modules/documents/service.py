@@ -13,6 +13,9 @@ from uuid import UUID
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from scholia.ai.embeddings.guard import EmbeddingConfigGuard
+from scholia.ai.retrieval.protocol import VectorStore
+from scholia.core.config import Settings
 from scholia.core.errors import DuplicateDocumentError, ResourceNotFoundError
 from scholia.core.schemas import PaginatedResponse
 from scholia.core.storage.protocol import StorageService
@@ -58,6 +61,9 @@ class DocumentService:
         document_repository: DocumentRepository | None = None,
         exam_repository: ExamRepository | None = None,
         job_repository: JobRepository | None = None,
+        vector_store: VectorStore | None = None,
+        embedding_guard: EmbeddingConfigGuard | None = None,
+        settings: Settings | None = None,
     ) -> None:
         """Initialize the document service with storage and domain repositories.
 
@@ -69,6 +75,11 @@ class DocumentService:
                 ``owner_id`` isolation. Defaults to a fresh ``ExamRepository``.
             job_repository (JobRepository | None, optional): Job repository used to enqueue
                 ``ingest_*`` jobs transactionally. Defaults to a fresh ``JobRepository``.
+            vector_store (VectorStore | None, optional): Optional vector store boundary for
+                payload sync and post-commit vector purges.
+            embedding_guard (EmbeddingConfigGuard | None, optional): Optional compatibility guard
+                blocking ingestion when ``.env`` diverges from ``system_embedding_config``.
+            settings (Settings | None, optional): Runtime settings paired with ``embedding_guard``.
         """
         self._storage = storage
         self._doc_repo = (
@@ -76,6 +87,14 @@ class DocumentService:
         )
         self._exam_repo = exam_repository if exam_repository is not None else ExamRepository()
         self._job_repo = job_repository if job_repository is not None else JobRepository()
+        self._vector_store = vector_store
+        self._embedding_guard = embedding_guard
+        self._settings = settings
+
+    async def _check_embedding_config(self, session: AsyncSession) -> None:
+        """Block new ingestion jobs with ``503`` if embedding config diverges from DB state."""
+        if self._embedding_guard is not None and self._settings is not None:
+            await self._embedding_guard.assert_aligned(session, self._settings)
 
     async def _require_owned_exam(
         self,
@@ -203,6 +222,7 @@ class DocumentService:
             InvalidPageRangeError: If ``page_range_start`` / ``page_range_end`` are invalid.
             DuplicateDocumentError: If the same SHA-256 already exists in ``exam_id`` (``409``).
         """
+        await self._check_embedding_config(session)
         await self._require_owned_exam(session, owner_id=owner_id, exam_id=exam_id)
         validated_start, validated_end = validate_page_range(page_range_start, page_range_end)
 
@@ -449,8 +469,31 @@ class DocumentService:
             )
 
         updated = await self._doc_repo.update_document(session, document=document, data=data)
-        # NOTE: Qdrant payload metadata propagation is wired in PR-08.
+        chunk_ids: list[UUID] = []
+        pq_ids: list[UUID] = []
+        if self._vector_store is not None and (
+            {"work_title", "board", "exam_year"} & data.model_fields_set
+        ):
+            chunk_ids, pq_ids = await self._doc_repo.list_document_point_ids(
+                session,
+                document_id=document.id,
+            )
         await session.commit()
+
+        if self._vector_store is not None:
+            if "work_title" in data.model_fields_set and chunk_ids:
+                await self._vector_store.update_payload(
+                    chunk_ids,
+                    {"work_title": updated.work_title or updated.original_filename},
+                )
+            pq_patch: dict[str, object] = {}
+            if "board" in data.model_fields_set:
+                pq_patch["board"] = updated.board
+            if "exam_year" in data.model_fields_set:
+                pq_patch["exam_year"] = updated.exam_year
+            if pq_patch and pq_ids:
+                await self._vector_store.update_payload(pq_ids, pq_patch)
+
         return DocumentRead.from_orm_pair(updated, stored_file)
 
     async def reprocess_document(
@@ -480,6 +523,7 @@ class DocumentService:
         Raises:
             ResourceNotFoundError: If the exam or document does not exist for ``owner_id``.
         """
+        await self._check_embedding_config(session)
         await self._require_owned_exam(session, owner_id=owner_id, exam_id=exam_id)
         pair = await self._doc_repo.get_document(
             session,
@@ -509,8 +553,11 @@ class DocumentService:
             stage_code="queued",
             stage_message=f"Reprocessamento de '{document.original_filename}' enfileirado.",
         )
-        # NOTE: Qdrant document vector purge prior to reprocess is wired in PR-08.
         await session.commit()
+
+        if self._vector_store is not None:
+            await self._vector_store.delete_by_document(owner_id, exam_id, document_id)
+
         return DocumentUploadResponse(
             document=DocumentRead.from_orm_pair(document, stored_file),
             job=JobRead.model_validate(job),
@@ -548,12 +595,14 @@ class DocumentService:
             )
         document, _ = pair
 
-        # NOTE: Qdrant vector purge (delete_by_document) is wired in PR-08.
         orphan_storage_keys = await self._doc_repo.delete_document_and_collect_orphans(
             session,
             document=document,
         )
         await session.commit()
+
+        if self._vector_store is not None:
+            await self._vector_store.delete_by_document(owner_id, exam_id, document_id)
 
         # Perform physical CAS cleanup strictly after database commit succeeds.
         for storage_key in orphan_storage_keys:

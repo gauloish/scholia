@@ -93,6 +93,7 @@ async def list_documents(
         413: {"model": ProblemDetail},
         415: {"model": ProblemDetail},
         422: {"model": ProblemDetail},
+        503: {"model": ProblemDetail},
     },
     summary="Upload a syllabus, bibliography, or past exam document for async ingestion",
 )
@@ -294,7 +295,10 @@ async def update_document(
     operation_id="reprocessDocument",
     status_code=status.HTTP_202_ACCEPTED,
     response_model=DocumentUploadResponse,
-    responses={404: {"model": ProblemDetail}},
+    responses={
+        404: {"model": ProblemDetail},
+        503: {"model": ProblemDetail},
+    },
     summary="Clear extracted artifacts and re-enqueue document ingestion",
 )
 async def reprocess_document(
