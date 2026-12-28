@@ -206,5 +206,6 @@ def configure_logging(
         stdlib_logger = logging.getLogger(logger_name)
         stdlib_logger.handlers = [intercept_handler]
         stdlib_logger.propagate = False
+        stdlib_logger.disabled = False
 
     return handler_id
