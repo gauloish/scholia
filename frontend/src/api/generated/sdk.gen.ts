@@ -2,6 +2,36 @@
 
 import type { Options as ClientOptions, TDataShape, Client } from "@hey-api/client-fetch";
 import type {
+  ListExamsData,
+  ListExamsResponse,
+  ListExamsError,
+  CreateExamData,
+  CreateExamResponse,
+  CreateExamError,
+  DeleteExamData,
+  DeleteExamResponse,
+  DeleteExamError,
+  GetExamData,
+  GetExamResponse,
+  GetExamError,
+  UpdateExamData,
+  UpdateExamResponse,
+  UpdateExamError,
+  GetSyllabusTreeData,
+  GetSyllabusTreeResponse,
+  GetSyllabusTreeError,
+  ReorderSyllabusTopicsData,
+  ReorderSyllabusTopicsResponse,
+  ReorderSyllabusTopicsError,
+  CreateSyllabusTopicData,
+  CreateSyllabusTopicResponse,
+  CreateSyllabusTopicError,
+  DeleteSyllabusTopicData,
+  DeleteSyllabusTopicResponse,
+  DeleteSyllabusTopicError,
+  UpdateSyllabusTopicData,
+  UpdateSyllabusTopicResponse,
+  UpdateSyllabusTopicError,
   GetHealthData,
   GetHealthResponse,
   GetHealthError,
@@ -38,6 +68,279 @@ export type Options<
    * used to access values that aren't defined as part of the SDK function.
    */
   meta?: Record<string, unknown>;
+};
+
+/**
+ * List study exams with summary statistics
+ * Return a paginated list of owner-scoped study exams with summary counters.
+ *
+ * Args:
+ * owner_id (CurrentUserId): Resolved local or authenticated owner UUID.
+ * session (DbSession): Request-scoped async database session.
+ * exam_service (ExamServiceDep): Domain exam service.
+ * page (int, optional): 1-based page number (``>= 1``). Defaults to ``1``.
+ * page_size (int, optional): Items per page (``1..100``). Defaults to ``20``.
+ *
+ * Returns:
+ * PaginatedResponse[ExamListItem]: Paginated exam list with counts and accuracy summary.
+ */
+export const listExams = <ThrowOnError extends boolean = false>(
+  options?: Options<ListExamsData, ThrowOnError>,
+) => {
+  return (options?.client ?? _heyApiClient).get<ListExamsResponse, ListExamsError, ThrowOnError>({
+    url: "/api/v1/exams",
+    ...options,
+  });
+};
+
+/**
+ * Create a new study exam
+ * Create a new study exam configuration scoped to the current owner.
+ *
+ * Args:
+ * payload (ExamCreate): Validated exam metadata, language, and default scoring rules.
+ * owner_id (CurrentUserId): Resolved local or authenticated owner UUID.
+ * session (DbSession): Request-scoped async database session.
+ * exam_service (ExamServiceDep): Domain exam service.
+ *
+ * Returns:
+ * ExamRead: Newly created exam record.
+ */
+export const createExam = <ThrowOnError extends boolean = false>(
+  options: Options<CreateExamData, ThrowOnError>,
+) => {
+  return (options.client ?? _heyApiClient).post<CreateExamResponse, CreateExamError, ThrowOnError>({
+    url: "/api/v1/exams",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options?.headers,
+    },
+  });
+};
+
+/**
+ * Delete an exam and its relational dependents
+ * Delete an owner-scoped study exam and cascade relational dependent rows.
+ *
+ * Args:
+ * exam_id (UUID): Target exam UUID.
+ * owner_id (CurrentUserId): Resolved local or authenticated owner UUID.
+ * session (DbSession): Request-scoped async database session.
+ * exam_service (ExamServiceDep): Domain exam service.
+ *
+ * Returns:
+ * Response: Empty ``204 No Content`` response on success.
+ */
+export const deleteExam = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteExamData, ThrowOnError>,
+) => {
+  return (options.client ?? _heyApiClient).delete<
+    DeleteExamResponse,
+    DeleteExamError,
+    ThrowOnError
+  >({
+    url: "/api/v1/exams/{exam_id}",
+    ...options,
+  });
+};
+
+/**
+ * Get exam details and bibliographic coverage summary
+ * Return full metadata, summary counters, and bibliography coverage for an exam.
+ *
+ * Args:
+ * exam_id (UUID): Target exam UUID.
+ * owner_id (CurrentUserId): Resolved local or authenticated owner UUID.
+ * session (DbSession): Request-scoped async database session.
+ * exam_service (ExamServiceDep): Domain exam service.
+ *
+ * Returns:
+ * ExamDetail: Exam configuration enriched with summary stats and coverage metrics.
+ */
+export const getExam = <ThrowOnError extends boolean = false>(
+  options: Options<GetExamData, ThrowOnError>,
+) => {
+  return (options.client ?? _heyApiClient).get<GetExamResponse, GetExamError, ThrowOnError>({
+    url: "/api/v1/exams/{exam_id}",
+    ...options,
+  });
+};
+
+/**
+ * Partially update exam metadata and scoring defaults
+ * Apply partial updates to an owner-scoped study exam.
+ *
+ * Args:
+ * exam_id (UUID): Target exam UUID.
+ * payload (ExamUpdate): Partial fields to modify.
+ * owner_id (CurrentUserId): Resolved local or authenticated owner UUID.
+ * session (DbSession): Request-scoped async database session.
+ * exam_service (ExamServiceDep): Domain exam service.
+ *
+ * Returns:
+ * ExamRead: Updated exam record.
+ */
+export const updateExam = <ThrowOnError extends boolean = false>(
+  options: Options<UpdateExamData, ThrowOnError>,
+) => {
+  return (options.client ?? _heyApiClient).patch<UpdateExamResponse, UpdateExamError, ThrowOnError>(
+    {
+      url: "/api/v1/exams/{exam_id}",
+      ...options,
+      headers: {
+        "Content-Type": "application/json",
+        ...options?.headers,
+      },
+    },
+  );
+};
+
+/**
+ * Get nested syllabus topic tree with bibliographic coverage counts
+ * Return the full nested syllabus tree enriched with direct and aggregated coverage metrics.
+ *
+ * Args:
+ * exam_id (UUID): Owning exam UUID.
+ * owner_id (CurrentUserId): Resolved local or authenticated owner UUID.
+ * session (DbSession): Request-scoped async database session.
+ * syllabus_service (SyllabusServiceDep): Domain syllabus service.
+ *
+ * Returns:
+ * list[SyllabusTopicNode]: Ordered root syllabus nodes with nested ``children``.
+ */
+export const getSyllabusTree = <ThrowOnError extends boolean = false>(
+  options: Options<GetSyllabusTreeData, ThrowOnError>,
+) => {
+  return (options.client ?? _heyApiClient).get<
+    GetSyllabusTreeResponse,
+    GetSyllabusTreeError,
+    ThrowOnError
+  >({
+    url: "/api/v1/exams/{exam_id}/syllabus",
+    ...options,
+  });
+};
+
+/**
+ * Atomically reorder and reparent a batch of syllabus topics
+ * Reposition and reorder multiple syllabus topics inside a single database transaction.
+ *
+ * Args:
+ * exam_id (UUID): Owning exam UUID.
+ * payload (SyllabusReorderRequest): Batch of ``(topic_id, parent_id, order_index)`` items.
+ * owner_id (CurrentUserId): Resolved local or authenticated owner UUID.
+ * session (DbSession): Request-scoped async database session.
+ * syllabus_service (SyllabusServiceDep): Domain syllabus service.
+ *
+ * Returns:
+ * list[SyllabusTopicNode]: Updated nested syllabus tree after atomic reordering.
+ */
+export const reorderSyllabusTopics = <ThrowOnError extends boolean = false>(
+  options: Options<ReorderSyllabusTopicsData, ThrowOnError>,
+) => {
+  return (options.client ?? _heyApiClient).post<
+    ReorderSyllabusTopicsResponse,
+    ReorderSyllabusTopicsError,
+    ThrowOnError
+  >({
+    url: "/api/v1/exams/{exam_id}/syllabus/reorder",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options?.headers,
+    },
+  });
+};
+
+/**
+ * Create a syllabus topic node manually
+ * Create a manual topic node inside an owner-scoped exam syllabus tree.
+ *
+ * Args:
+ * exam_id (UUID): Owning exam UUID.
+ * payload (SyllabusTopicCreate): Validated topic creation payload.
+ * owner_id (CurrentUserId): Resolved local or authenticated owner UUID.
+ * session (DbSession): Request-scoped async database session.
+ * syllabus_service (SyllabusServiceDep): Domain syllabus service.
+ *
+ * Returns:
+ * SyllabusTopicRead: Newly created syllabus topic record.
+ */
+export const createSyllabusTopic = <ThrowOnError extends boolean = false>(
+  options: Options<CreateSyllabusTopicData, ThrowOnError>,
+) => {
+  return (options.client ?? _heyApiClient).post<
+    CreateSyllabusTopicResponse,
+    CreateSyllabusTopicError,
+    ThrowOnError
+  >({
+    url: "/api/v1/exams/{exam_id}/syllabus/topics",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options?.headers,
+    },
+  });
+};
+
+/**
+ * Delete a syllabus topic and its descendant subtree
+ * Delete an owner-scoped syllabus topic and cascade-remove its descendant nodes.
+ *
+ * Args:
+ * exam_id (UUID): Owning exam UUID.
+ * topic_id (UUID): Target syllabus topic UUID.
+ * owner_id (CurrentUserId): Resolved local or authenticated owner UUID.
+ * session (DbSession): Request-scoped async database session.
+ * syllabus_service (SyllabusServiceDep): Domain syllabus service.
+ *
+ * Returns:
+ * Response: Empty ``204 No Content`` response on success.
+ */
+export const deleteSyllabusTopic = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteSyllabusTopicData, ThrowOnError>,
+) => {
+  return (options.client ?? _heyApiClient).delete<
+    DeleteSyllabusTopicResponse,
+    DeleteSyllabusTopicError,
+    ThrowOnError
+  >({
+    url: "/api/v1/exams/{exam_id}/syllabus/topics/{topic_id}",
+    ...options,
+  });
+};
+
+/**
+ * Update or reparent a syllabus topic node
+ * Edit topic metadata or reparent a subtree with anti-cycle and max-depth validation.
+ *
+ * Args:
+ * exam_id (UUID): Owning exam UUID.
+ * topic_id (UUID): Target syllabus topic UUID.
+ * payload (SyllabusTopicUpdate): Partial update payload.
+ * owner_id (CurrentUserId): Resolved local or authenticated owner UUID.
+ * session (DbSession): Request-scoped async database session.
+ * syllabus_service (SyllabusServiceDep): Domain syllabus service.
+ *
+ * Returns:
+ * SyllabusTopicRead: Updated syllabus topic record.
+ */
+export const updateSyllabusTopic = <ThrowOnError extends boolean = false>(
+  options: Options<UpdateSyllabusTopicData, ThrowOnError>,
+) => {
+  return (options.client ?? _heyApiClient).patch<
+    UpdateSyllabusTopicResponse,
+    UpdateSyllabusTopicError,
+    ThrowOnError
+  >({
+    url: "/api/v1/exams/{exam_id}/syllabus/topics/{topic_id}",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options?.headers,
+    },
+  });
 };
 
 /**

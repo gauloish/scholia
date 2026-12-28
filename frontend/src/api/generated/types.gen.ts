@@ -55,6 +55,186 @@ export type AgentExecutionTraceRead = {
   trace_id: string;
 };
 
+/**
+ * Bibliographic coverage summary reported on ``GET /api/v1/exams/{exam_id}``.
+ *
+ * Attributes:
+ * total_topics (int): Total syllabus topic nodes in the exam tree.
+ * covered_topics (int): Topics having at least one active bibliography chunk directly
+ * or within their descendant subtree.
+ * uncovered_topics (int): Topics lacking active bibliography coverage.
+ * active_chunk_count (int): Total active bibliographic chunks indexed for the exam.
+ * active_past_question_count (int): Total active past-exam questions indexed for the exam.
+ * coverage_ratio_pct (Decimal): Percentage of covered syllabus topics (``0.00..100.00``).
+ */
+export type ExamCoverageSummary = {
+  active_chunk_count?: number;
+  active_past_question_count?: number;
+  coverage_ratio_pct?: string;
+  covered_topics?: number;
+  total_topics?: number;
+  uncovered_topics?: number;
+};
+
+/**
+ * Payload to create a new study exam configuration.
+ *
+ * Attributes:
+ * name (str): Display name of the exam (2-200 characters).
+ * description (str | None): Optional free-text description of the exam.
+ * institution (str | None): Optional institution, agency, or certifying body.
+ * board (str | None): Optional examination board (e.g., Cebraspe, FGV, AWS).
+ * target_year (int | None): Optional target exam year (``1990..2100``).
+ * language (str): BCP 47 target language for AI-generated content. Defaults to ``"pt-BR"``.
+ * default_question_format (QuestionFormat): Default objective question format.
+ * options_count (Literal[4, 5]): Option count for ``multiple_choice`` questions.
+ * wrong_answer_penalty (Decimal): Penalty applied to wrong ``true_false`` answers
+ * (``0.00..2.00``).
+ * allow_blank (bool): Whether unanswered questions are permitted without penalty.
+ */
+export type ExamCreate = {
+  allow_blank?: boolean;
+  board?: string | null;
+  default_question_format?: QuestionFormat;
+  description?: string | null;
+  institution?: string | null;
+  language?: string;
+  name: string;
+  options_count?: 4 | 5;
+  target_year?: number | null;
+  wrong_answer_penalty?: number | string;
+};
+
+/**
+ * Full exam detail returned by ``GET /api/v1/exams/{exam_id}``.
+ *
+ * Attributes:
+ * stats (ExamSummaryStats): Aggregated exam counters and accuracy summary.
+ * coverage (ExamCoverageSummary): Syllabus bibliographic coverage summary.
+ */
+export type ExamDetail = {
+  allow_blank: boolean;
+  board: string | null;
+  coverage: ExamCoverageSummary;
+  created_at: string;
+  default_question_format: QuestionFormat;
+  description: string | null;
+  id: string;
+  institution: string | null;
+  language: string;
+  name: string;
+  options_count: 4 | 5;
+  stats: ExamSummaryStats;
+  target_year: number | null;
+  updated_at: string;
+  wrong_answer_penalty: string;
+};
+
+/**
+ * Paginated exam summary returned by ``GET /api/v1/exams``.
+ *
+ * Attributes:
+ * stats (ExamSummaryStats): Aggregated counters and average completed accuracy.
+ */
+export type ExamListItem = {
+  allow_blank: boolean;
+  board: string | null;
+  created_at: string;
+  default_question_format: QuestionFormat;
+  description: string | null;
+  id: string;
+  institution: string | null;
+  language: string;
+  name: string;
+  options_count: 4 | 5;
+  stats: ExamSummaryStats;
+  target_year: number | null;
+  updated_at: string;
+  wrong_answer_penalty: string;
+};
+
+/**
+ * Canonical representation of a persisted study exam.
+ *
+ * Attributes:
+ * id (UUID): Unique exam identifier.
+ * name (str): Exam display name.
+ * description (str | None): Optional description.
+ * institution (str | None): Optional institution or certifying body.
+ * board (str | None): Optional exam board.
+ * target_year (int | None): Optional target year.
+ * language (str): BCP 47 target language for AI generation.
+ * default_question_format (QuestionFormat): Default question format.
+ * options_count (Literal[4, 5]): Default option count for multiple choice.
+ * wrong_answer_penalty (Decimal): Penalty applied on wrong ``true_false`` answers.
+ * allow_blank (bool): Whether blank responses are allowed without penalty.
+ * created_at (datetime): UTC creation timestamp.
+ * updated_at (datetime): Last UTC modification timestamp.
+ */
+export type ExamRead = {
+  allow_blank: boolean;
+  board: string | null;
+  created_at: string;
+  default_question_format: QuestionFormat;
+  description: string | null;
+  id: string;
+  institution: string | null;
+  language: string;
+  name: string;
+  options_count: 4 | 5;
+  target_year: number | null;
+  updated_at: string;
+  wrong_answer_penalty: string;
+};
+
+/**
+ * Aggregated counts and simulation accuracy displayed on exam cards and overviews.
+ *
+ * Attributes:
+ * topic_count (int): Total syllabus topic nodes belonging to the exam.
+ * document_count (int): Total uploaded documents attached to the exam.
+ * completed_simulation_count (int): Count of simulations in ``completed`` status.
+ * average_accuracy_pct (Decimal | None): Mean percentage across completed simulations
+ * (``0.00..100.00``), or ``None`` when no simulation has been completed yet.
+ */
+export type ExamSummaryStats = {
+  average_accuracy_pct?: string | null;
+  completed_simulation_count?: number;
+  document_count?: number;
+  topic_count?: number;
+};
+
+/**
+ * Partial update payload for ``PATCH /api/v1/exams/{exam_id}``.
+ *
+ * Nullable metadata fields (``description``, ``institution``, ``board``, ``target_year``)
+ * can be explicitly cleared by passing ``null``. Required non-nullable fields reject ``null``.
+ *
+ * Attributes:
+ * name (str | None): Updated exam name (2-200 characters).
+ * description (str | None): Updated or cleared exam description.
+ * institution (str | None): Updated or cleared institution name.
+ * board (str | None): Updated or cleared exam board.
+ * target_year (int | None): Updated or cleared target year (``1990..2100``).
+ * language (str | None): Updated BCP 47 language code.
+ * default_question_format (QuestionFormat | None): Updated default question format.
+ * options_count (Literal[4, 5] | None): Updated multiple-choice options count.
+ * wrong_answer_penalty (Decimal | None): Updated wrong-answer penalty (``0.00..2.00``).
+ * allow_blank (bool | None): Updated blank-answer policy.
+ */
+export type ExamUpdate = {
+  allow_blank?: boolean | null;
+  board?: string | null;
+  default_question_format?: QuestionFormat | null;
+  description?: string | null;
+  institution?: string | null;
+  language?: string | null;
+  name?: string | null;
+  options_count?: (4 | 5) | null;
+  target_year?: number | null;
+  wrong_answer_penalty?: number | string | null;
+};
+
 export type HttpValidationError = {
   detail?: Array<ValidationError>;
 };
@@ -162,6 +342,14 @@ export type JobType =
   | "generate_simulation"
   | "reindex_embeddings";
 
+export type PaginatedResponseExamListItem = {
+  items: Array<ExamListItem>;
+  page: number;
+  page_size: number;
+  total: number;
+  total_pages: number;
+};
+
 export type PaginatedResponseJobRead = {
   items: Array<JobRead>;
   page: number;
@@ -197,6 +385,135 @@ export type ProblemDetail = {
 };
 
 /**
+ * Supported objective question formats in the MVP.
+ */
+export type QuestionFormat = "multiple_choice" | "true_false";
+
+/**
+ * Single node repositioning instruction inside a batch syllabus reorder request.
+ *
+ * Attributes:
+ * topic_id (UUID): Identifier of the syllabus topic to move/reorder.
+ * parent_id (UUID | None): Target parent topic UUID (or ``None`` for root).
+ * order_index (int): New non-negative sort position among target siblings.
+ */
+export type SyllabusReorderItem = {
+  order_index: number;
+  parent_id?: string | null;
+  topic_id: string;
+};
+
+/**
+ * Transactional batch reorder payload for ``POST /api/v1/exams/{exam_id}/syllabus/reorder``.
+ *
+ * Attributes:
+ * items (list[SyllabusReorderItem]): Non-empty list of unique topic repositioning tuples.
+ */
+export type SyllabusReorderRequest = {
+  items: Array<SyllabusReorderItem>;
+};
+
+/**
+ * Payload to manually create a new node inside an exam's syllabus tree.
+ *
+ * Attributes:
+ * parent_id (UUID | None): Optional parent topic UUID within the same exam.
+ * code (str | None): Optional syllabus code (up to 40 characters).
+ * title (str): Required non-empty topic title (1-300 characters).
+ * description (str | None): Optional descriptive text for the topic.
+ * order_index (int | None): Optional explicit sibling position; appends after existing
+ * siblings when omitted.
+ */
+export type SyllabusTopicCreate = {
+  code?: string | null;
+  description?: string | null;
+  order_index?: number | null;
+  parent_id?: string | null;
+  title: string;
+};
+
+/**
+ * Recursive syllabus tree node enriched with direct and subtree bibliographic coverage.
+ *
+ * Attributes:
+ * id (UUID): Unique syllabus topic identifier.
+ * parent_id (UUID | None): Parent topic UUID (``None`` for top-level disciplines).
+ * code (str | None): Optional syllabus numbering code (e.g., ``"2.1.3"``).
+ * title (str): Human-readable topic title.
+ * description (str | None): Optional detailed syllabus notes.
+ * order_index (int): Zero-based sort order among siblings.
+ * depth (int): Tree nesting depth (``0`` for roots, at most ``6``).
+ * direct_chunk_count (int): Distinct active bibliography chunks linked directly to this node.
+ * total_chunk_count (int): Distinct active bibliography chunks across this node and subtree.
+ * past_question_count (int): Distinct active past-exam questions across this node and subtree.
+ * children (list[SyllabusTopicNode]): Ordered nested child syllabus nodes.
+ */
+export type SyllabusTopicNode = {
+  children?: Array<SyllabusTopicNode>;
+  code: string | null;
+  depth: number;
+  description: string | null;
+  direct_chunk_count: number;
+  id: string;
+  order_index: number;
+  parent_id: string | null;
+  past_question_count: number;
+  title: string;
+  total_chunk_count: number;
+};
+
+/**
+ * Flat persisted representation of a single syllabus topic row.
+ *
+ * Attributes:
+ * id (UUID): Unique topic identifier.
+ * exam_id (UUID): Owning exam UUID.
+ * parent_id (UUID | None): Optional parent topic UUID.
+ * code (str | None): Optional syllabus numbering code.
+ * title (str): Topic title.
+ * description (str | None): Optional detailed syllabus description.
+ * order_index (int): Sort order among siblings.
+ * depth (int): Nesting depth (``0..6``).
+ * source_document_id (UUID | None): Source syllabus document UUID if AI-extracted.
+ * created_at (datetime): UTC creation timestamp.
+ * updated_at (datetime): Last UTC modification timestamp.
+ */
+export type SyllabusTopicRead = {
+  code: string | null;
+  created_at: string;
+  depth: number;
+  description: string | null;
+  exam_id: string;
+  id: string;
+  order_index: number;
+  parent_id: string | null;
+  source_document_id: string | null;
+  title: string;
+  updated_at: string;
+};
+
+/**
+ * Partial update payload for ``PATCH /api/v1/exams/{exam_id}/syllabus/topics/{topic_id}``.
+ *
+ * Passing ``{"parent_id": null}`` promotes a subtopic to a root discipline. Non-nullable
+ * fields (``title`` and ``order_index``) reject explicit ``null`` values.
+ *
+ * Attributes:
+ * parent_id (UUID | None): New parent topic UUID (or ``None`` to move to root).
+ * code (str | None): Updated or cleared syllabus code.
+ * title (str | None): Updated non-blank title.
+ * description (str | None): Updated or cleared description.
+ * order_index (int | None): Updated non-negative sibling position.
+ */
+export type SyllabusTopicUpdate = {
+  code?: string | null;
+  description?: string | null;
+  order_index?: number | null;
+  parent_id?: string | null;
+  title?: string | null;
+};
+
+/**
  * Outcome status recorded for an agent execution trace step.
  */
 export type TraceStatus = "success" | "rejected" | "error";
@@ -210,6 +527,326 @@ export type ValidationError = {
   msg: string;
   type: string;
 };
+
+export type ListExamsData = {
+  body?: never;
+  path?: never;
+  query?: {
+    page?: number;
+    page_size?: number;
+  };
+  url: "/api/v1/exams";
+};
+
+export type ListExamsErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ListExamsError = ListExamsErrors[keyof ListExamsErrors];
+
+export type ListExamsResponses = {
+  /**
+   * Successful Response
+   */
+  200: PaginatedResponseExamListItem;
+};
+
+export type ListExamsResponse = ListExamsResponses[keyof ListExamsResponses];
+
+export type CreateExamData = {
+  body: ExamCreate;
+  path?: never;
+  query?: never;
+  url: "/api/v1/exams";
+};
+
+export type CreateExamErrors = {
+  /**
+   * Unprocessable Entity
+   */
+  422: ProblemDetail;
+};
+
+export type CreateExamError = CreateExamErrors[keyof CreateExamErrors];
+
+export type CreateExamResponses = {
+  /**
+   * Successful Response
+   */
+  201: ExamRead;
+};
+
+export type CreateExamResponse = CreateExamResponses[keyof CreateExamResponses];
+
+export type DeleteExamData = {
+  body?: never;
+  path: {
+    exam_id: string;
+  };
+  query?: never;
+  url: "/api/v1/exams/{exam_id}";
+};
+
+export type DeleteExamErrors = {
+  /**
+   * Not Found
+   */
+  404: ProblemDetail;
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type DeleteExamError = DeleteExamErrors[keyof DeleteExamErrors];
+
+export type DeleteExamResponses = {
+  /**
+   * Successful Response
+   */
+  204: void;
+};
+
+export type DeleteExamResponse = DeleteExamResponses[keyof DeleteExamResponses];
+
+export type GetExamData = {
+  body?: never;
+  path: {
+    exam_id: string;
+  };
+  query?: never;
+  url: "/api/v1/exams/{exam_id}";
+};
+
+export type GetExamErrors = {
+  /**
+   * Not Found
+   */
+  404: ProblemDetail;
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetExamError = GetExamErrors[keyof GetExamErrors];
+
+export type GetExamResponses = {
+  /**
+   * Successful Response
+   */
+  200: ExamDetail;
+};
+
+export type GetExamResponse = GetExamResponses[keyof GetExamResponses];
+
+export type UpdateExamData = {
+  body: ExamUpdate;
+  path: {
+    exam_id: string;
+  };
+  query?: never;
+  url: "/api/v1/exams/{exam_id}";
+};
+
+export type UpdateExamErrors = {
+  /**
+   * Not Found
+   */
+  404: ProblemDetail;
+  /**
+   * Unprocessable Entity
+   */
+  422: ProblemDetail;
+};
+
+export type UpdateExamError = UpdateExamErrors[keyof UpdateExamErrors];
+
+export type UpdateExamResponses = {
+  /**
+   * Successful Response
+   */
+  200: ExamRead;
+};
+
+export type UpdateExamResponse = UpdateExamResponses[keyof UpdateExamResponses];
+
+export type GetSyllabusTreeData = {
+  body?: never;
+  path: {
+    exam_id: string;
+  };
+  query?: never;
+  url: "/api/v1/exams/{exam_id}/syllabus";
+};
+
+export type GetSyllabusTreeErrors = {
+  /**
+   * Not Found
+   */
+  404: ProblemDetail;
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetSyllabusTreeError = GetSyllabusTreeErrors[keyof GetSyllabusTreeErrors];
+
+export type GetSyllabusTreeResponses = {
+  /**
+   * Successful Response
+   */
+  200: Array<SyllabusTopicNode>;
+};
+
+export type GetSyllabusTreeResponse = GetSyllabusTreeResponses[keyof GetSyllabusTreeResponses];
+
+export type ReorderSyllabusTopicsData = {
+  body: SyllabusReorderRequest;
+  path: {
+    exam_id: string;
+  };
+  query?: never;
+  url: "/api/v1/exams/{exam_id}/syllabus/reorder";
+};
+
+export type ReorderSyllabusTopicsErrors = {
+  /**
+   * Bad Request
+   */
+  400: ProblemDetail;
+  /**
+   * Not Found
+   */
+  404: ProblemDetail;
+  /**
+   * Unprocessable Entity
+   */
+  422: ProblemDetail;
+};
+
+export type ReorderSyllabusTopicsError =
+  ReorderSyllabusTopicsErrors[keyof ReorderSyllabusTopicsErrors];
+
+export type ReorderSyllabusTopicsResponses = {
+  /**
+   * Successful Response
+   */
+  200: Array<SyllabusTopicNode>;
+};
+
+export type ReorderSyllabusTopicsResponse =
+  ReorderSyllabusTopicsResponses[keyof ReorderSyllabusTopicsResponses];
+
+export type CreateSyllabusTopicData = {
+  body: SyllabusTopicCreate;
+  path: {
+    exam_id: string;
+  };
+  query?: never;
+  url: "/api/v1/exams/{exam_id}/syllabus/topics";
+};
+
+export type CreateSyllabusTopicErrors = {
+  /**
+   * Bad Request
+   */
+  400: ProblemDetail;
+  /**
+   * Not Found
+   */
+  404: ProblemDetail;
+  /**
+   * Unprocessable Entity
+   */
+  422: ProblemDetail;
+};
+
+export type CreateSyllabusTopicError = CreateSyllabusTopicErrors[keyof CreateSyllabusTopicErrors];
+
+export type CreateSyllabusTopicResponses = {
+  /**
+   * Successful Response
+   */
+  201: SyllabusTopicRead;
+};
+
+export type CreateSyllabusTopicResponse =
+  CreateSyllabusTopicResponses[keyof CreateSyllabusTopicResponses];
+
+export type DeleteSyllabusTopicData = {
+  body?: never;
+  path: {
+    exam_id: string;
+    topic_id: string;
+  };
+  query?: never;
+  url: "/api/v1/exams/{exam_id}/syllabus/topics/{topic_id}";
+};
+
+export type DeleteSyllabusTopicErrors = {
+  /**
+   * Not Found
+   */
+  404: ProblemDetail;
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type DeleteSyllabusTopicError = DeleteSyllabusTopicErrors[keyof DeleteSyllabusTopicErrors];
+
+export type DeleteSyllabusTopicResponses = {
+  /**
+   * Successful Response
+   */
+  204: void;
+};
+
+export type DeleteSyllabusTopicResponse =
+  DeleteSyllabusTopicResponses[keyof DeleteSyllabusTopicResponses];
+
+export type UpdateSyllabusTopicData = {
+  body: SyllabusTopicUpdate;
+  path: {
+    exam_id: string;
+    topic_id: string;
+  };
+  query?: never;
+  url: "/api/v1/exams/{exam_id}/syllabus/topics/{topic_id}";
+};
+
+export type UpdateSyllabusTopicErrors = {
+  /**
+   * Bad Request
+   */
+  400: ProblemDetail;
+  /**
+   * Not Found
+   */
+  404: ProblemDetail;
+  /**
+   * Unprocessable Entity
+   */
+  422: ProblemDetail;
+};
+
+export type UpdateSyllabusTopicError = UpdateSyllabusTopicErrors[keyof UpdateSyllabusTopicErrors];
+
+export type UpdateSyllabusTopicResponses = {
+  /**
+   * Successful Response
+   */
+  200: SyllabusTopicRead;
+};
+
+export type UpdateSyllabusTopicResponse =
+  UpdateSyllabusTopicResponses[keyof UpdateSyllabusTopicResponses];
 
 export type GetHealthData = {
   body?: never;

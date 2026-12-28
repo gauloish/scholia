@@ -156,6 +156,656 @@
         "title": "AgentExecutionTraceRead",
         "type": "object"
       },
+      "ExamCoverageSummary": {
+        "description": "Bibliographic coverage summary reported on ``GET /api/v1/exams/{exam_id}``.\n\nAttributes:\n    total_topics (int): Total syllabus topic nodes in the exam tree.\n    covered_topics (int): Topics having at least one active bibliography chunk directly\n        or within their descendant subtree.\n    uncovered_topics (int): Topics lacking active bibliography coverage.\n    active_chunk_count (int): Total active bibliographic chunks indexed for the exam.\n    active_past_question_count (int): Total active past-exam questions indexed for the exam.\n    coverage_ratio_pct (Decimal): Percentage of covered syllabus topics (``0.00..100.00``).",
+        "properties": {
+          "active_chunk_count": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Active Chunk Count",
+            "type": "integer"
+          },
+          "active_past_question_count": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Active Past Question Count",
+            "type": "integer"
+          },
+          "coverage_ratio_pct": {
+            "default": "0.00",
+            "title": "Coverage Ratio Pct",
+            "type": "string"
+          },
+          "covered_topics": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Covered Topics",
+            "type": "integer"
+          },
+          "total_topics": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Total Topics",
+            "type": "integer"
+          },
+          "uncovered_topics": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Uncovered Topics",
+            "type": "integer"
+          }
+        },
+        "title": "ExamCoverageSummary",
+        "type": "object"
+      },
+      "ExamCreate": {
+        "description": "Payload to create a new study exam configuration.\n\nAttributes:\n    name (str): Display name of the exam (2-200 characters).\n    description (str | None): Optional free-text description of the exam.\n    institution (str | None): Optional institution, agency, or certifying body.\n    board (str | None): Optional examination board (e.g., Cebraspe, FGV, AWS).\n    target_year (int | None): Optional target exam year (``1990..2100``).\n    language (str): BCP 47 target language for AI-generated content. Defaults to ``\"pt-BR\"``.\n    default_question_format (QuestionFormat): Default objective question format.\n    options_count (Literal[4, 5]): Option count for ``multiple_choice`` questions.\n    wrong_answer_penalty (Decimal): Penalty applied to wrong ``true_false`` answers\n        (``0.00..2.00``).\n    allow_blank (bool): Whether unanswered questions are permitted without penalty.",
+        "properties": {
+          "allow_blank": {
+            "default": true,
+            "title": "Allow Blank",
+            "type": "boolean"
+          },
+          "board": {
+            "anyOf": [
+              {
+                "maxLength": 150,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Board"
+          },
+          "default_question_format": {
+            "$ref": "#/components/schemas/QuestionFormat",
+            "default": "multiple_choice"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "institution": {
+            "anyOf": [
+              {
+                "maxLength": 150,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Institution"
+          },
+          "language": {
+            "default": "pt-BR",
+            "maxLength": 16,
+            "minLength": 2,
+            "title": "Language",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 200,
+            "minLength": 2,
+            "title": "Name",
+            "type": "string"
+          },
+          "options_count": {
+            "default": 5,
+            "enum": [
+              4,
+              5
+            ],
+            "title": "Options Count",
+            "type": "integer"
+          },
+          "target_year": {
+            "anyOf": [
+              {
+                "maximum": 2100,
+                "minimum": 1990,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Year"
+          },
+          "wrong_answer_penalty": {
+            "anyOf": [
+              {
+                "maximum": 2,
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "default": "0.00",
+            "title": "Wrong Answer Penalty"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "ExamCreate",
+        "type": "object"
+      },
+      "ExamDetail": {
+        "description": "Full exam detail returned by ``GET /api/v1/exams/{exam_id}``.\n\nAttributes:\n    stats (ExamSummaryStats): Aggregated exam counters and accuracy summary.\n    coverage (ExamCoverageSummary): Syllabus bibliographic coverage summary.",
+        "properties": {
+          "allow_blank": {
+            "title": "Allow Blank",
+            "type": "boolean"
+          },
+          "board": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Board"
+          },
+          "coverage": {
+            "$ref": "#/components/schemas/ExamCoverageSummary"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "default_question_format": {
+            "$ref": "#/components/schemas/QuestionFormat"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "institution": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Institution"
+          },
+          "language": {
+            "title": "Language",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "options_count": {
+            "enum": [
+              4,
+              5
+            ],
+            "title": "Options Count",
+            "type": "integer"
+          },
+          "stats": {
+            "$ref": "#/components/schemas/ExamSummaryStats"
+          },
+          "target_year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Year"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "wrong_answer_penalty": {
+            "title": "Wrong Answer Penalty",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "institution",
+          "board",
+          "target_year",
+          "language",
+          "default_question_format",
+          "options_count",
+          "wrong_answer_penalty",
+          "allow_blank",
+          "created_at",
+          "updated_at",
+          "stats",
+          "coverage"
+        ],
+        "title": "ExamDetail",
+        "type": "object"
+      },
+      "ExamListItem": {
+        "description": "Paginated exam summary returned by ``GET /api/v1/exams``.\n\nAttributes:\n    stats (ExamSummaryStats): Aggregated counters and average completed accuracy.",
+        "properties": {
+          "allow_blank": {
+            "title": "Allow Blank",
+            "type": "boolean"
+          },
+          "board": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Board"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "default_question_format": {
+            "$ref": "#/components/schemas/QuestionFormat"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "institution": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Institution"
+          },
+          "language": {
+            "title": "Language",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "options_count": {
+            "enum": [
+              4,
+              5
+            ],
+            "title": "Options Count",
+            "type": "integer"
+          },
+          "stats": {
+            "$ref": "#/components/schemas/ExamSummaryStats"
+          },
+          "target_year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Year"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "wrong_answer_penalty": {
+            "title": "Wrong Answer Penalty",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "institution",
+          "board",
+          "target_year",
+          "language",
+          "default_question_format",
+          "options_count",
+          "wrong_answer_penalty",
+          "allow_blank",
+          "created_at",
+          "updated_at",
+          "stats"
+        ],
+        "title": "ExamListItem",
+        "type": "object"
+      },
+      "ExamRead": {
+        "description": "Canonical representation of a persisted study exam.\n\nAttributes:\n    id (UUID): Unique exam identifier.\n    name (str): Exam display name.\n    description (str | None): Optional description.\n    institution (str | None): Optional institution or certifying body.\n    board (str | None): Optional exam board.\n    target_year (int | None): Optional target year.\n    language (str): BCP 47 target language for AI generation.\n    default_question_format (QuestionFormat): Default question format.\n    options_count (Literal[4, 5]): Default option count for multiple choice.\n    wrong_answer_penalty (Decimal): Penalty applied on wrong ``true_false`` answers.\n    allow_blank (bool): Whether blank responses are allowed without penalty.\n    created_at (datetime): UTC creation timestamp.\n    updated_at (datetime): Last UTC modification timestamp.",
+        "properties": {
+          "allow_blank": {
+            "title": "Allow Blank",
+            "type": "boolean"
+          },
+          "board": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Board"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "default_question_format": {
+            "$ref": "#/components/schemas/QuestionFormat"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "institution": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Institution"
+          },
+          "language": {
+            "title": "Language",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "options_count": {
+            "enum": [
+              4,
+              5
+            ],
+            "title": "Options Count",
+            "type": "integer"
+          },
+          "target_year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Year"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "wrong_answer_penalty": {
+            "title": "Wrong Answer Penalty",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "institution",
+          "board",
+          "target_year",
+          "language",
+          "default_question_format",
+          "options_count",
+          "wrong_answer_penalty",
+          "allow_blank",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "ExamRead",
+        "type": "object"
+      },
+      "ExamSummaryStats": {
+        "description": "Aggregated counts and simulation accuracy displayed on exam cards and overviews.\n\nAttributes:\n    topic_count (int): Total syllabus topic nodes belonging to the exam.\n    document_count (int): Total uploaded documents attached to the exam.\n    completed_simulation_count (int): Count of simulations in ``completed`` status.\n    average_accuracy_pct (Decimal | None): Mean percentage across completed simulations\n        (``0.00..100.00``), or ``None`` when no simulation has been completed yet.",
+        "properties": {
+          "average_accuracy_pct": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Accuracy Pct"
+          },
+          "completed_simulation_count": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Completed Simulation Count",
+            "type": "integer"
+          },
+          "document_count": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Document Count",
+            "type": "integer"
+          },
+          "topic_count": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Topic Count",
+            "type": "integer"
+          }
+        },
+        "title": "ExamSummaryStats",
+        "type": "object"
+      },
+      "ExamUpdate": {
+        "description": "Partial update payload for ``PATCH /api/v1/exams/{exam_id}``.\n\nNullable metadata fields (``description``, ``institution``, ``board``, ``target_year``)\ncan be explicitly cleared by passing ``null``. Required non-nullable fields reject ``null``.\n\nAttributes:\n    name (str | None): Updated exam name (2-200 characters).\n    description (str | None): Updated or cleared exam description.\n    institution (str | None): Updated or cleared institution name.\n    board (str | None): Updated or cleared exam board.\n    target_year (int | None): Updated or cleared target year (``1990..2100``).\n    language (str | None): Updated BCP 47 language code.\n    default_question_format (QuestionFormat | None): Updated default question format.\n    options_count (Literal[4, 5] | None): Updated multiple-choice options count.\n    wrong_answer_penalty (Decimal | None): Updated wrong-answer penalty (``0.00..2.00``).\n    allow_blank (bool | None): Updated blank-answer policy.",
+        "properties": {
+          "allow_blank": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allow Blank"
+          },
+          "board": {
+            "anyOf": [
+              {
+                "maxLength": 150,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Board"
+          },
+          "default_question_format": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QuestionFormat"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "institution": {
+            "anyOf": [
+              {
+                "maxLength": 150,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Institution"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "maxLength": 16,
+                "minLength": 2,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 2,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "options_count": {
+            "anyOf": [
+              {
+                "enum": [
+                  4,
+                  5
+                ],
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Options Count"
+          },
+          "target_year": {
+            "anyOf": [
+              {
+                "maximum": 2100,
+                "minimum": 1990,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Year"
+          },
+          "wrong_answer_penalty": {
+            "anyOf": [
+              {
+                "maximum": 2,
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wrong Answer Penalty"
+          }
+        },
+        "title": "ExamUpdate",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -474,6 +1124,46 @@
         "title": "JobType",
         "type": "string"
       },
+      "PaginatedResponse_ExamListItem_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ExamListItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "page": {
+            "minimum": 1,
+            "title": "Page",
+            "type": "integer"
+          },
+          "page_size": {
+            "minimum": 1,
+            "title": "Page Size",
+            "type": "integer"
+          },
+          "total": {
+            "minimum": 0,
+            "title": "Total",
+            "type": "integer"
+          },
+          "total_pages": {
+            "minimum": 0,
+            "title": "Total Pages",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size",
+          "total_pages"
+        ],
+        "title": "PaginatedResponse[ExamListItem]",
+        "type": "object"
+      },
       "PaginatedResponse_JobRead_": {
         "properties": {
           "items": {
@@ -569,6 +1259,383 @@
         "title": "ProblemDetail",
         "type": "object"
       },
+      "QuestionFormat": {
+        "description": "Supported objective question formats in the MVP.",
+        "enum": [
+          "multiple_choice",
+          "true_false"
+        ],
+        "title": "QuestionFormat",
+        "type": "string"
+      },
+      "SyllabusReorderItem": {
+        "description": "Single node repositioning instruction inside a batch syllabus reorder request.\n\nAttributes:\n    topic_id (UUID): Identifier of the syllabus topic to move/reorder.\n    parent_id (UUID | None): Target parent topic UUID (or ``None`` for root).\n    order_index (int): New non-negative sort position among target siblings.",
+        "properties": {
+          "order_index": {
+            "minimum": 0,
+            "title": "Order Index",
+            "type": "integer"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
+          },
+          "topic_id": {
+            "format": "uuid",
+            "title": "Topic Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "topic_id",
+          "order_index"
+        ],
+        "title": "SyllabusReorderItem",
+        "type": "object"
+      },
+      "SyllabusReorderRequest": {
+        "description": "Transactional batch reorder payload for ``POST /api/v1/exams/{exam_id}/syllabus/reorder``.\n\nAttributes:\n    items (list[SyllabusReorderItem]): Non-empty list of unique topic repositioning tuples.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SyllabusReorderItem"
+            },
+            "minItems": 1,
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "SyllabusReorderRequest",
+        "type": "object"
+      },
+      "SyllabusTopicCreate": {
+        "description": "Payload to manually create a new node inside an exam's syllabus tree.\n\nAttributes:\n    parent_id (UUID | None): Optional parent topic UUID within the same exam.\n    code (str | None): Optional syllabus code (up to 40 characters).\n    title (str): Required non-empty topic title (1-300 characters).\n    description (str | None): Optional descriptive text for the topic.\n    order_index (int | None): Optional explicit sibling position; appends after existing\n        siblings when omitted.",
+        "properties": {
+          "code": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "order_index": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Index"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
+          },
+          "title": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "title": "SyllabusTopicCreate",
+        "type": "object"
+      },
+      "SyllabusTopicNode": {
+        "description": "Recursive syllabus tree node enriched with direct and subtree bibliographic coverage.\n\nAttributes:\n    id (UUID): Unique syllabus topic identifier.\n    parent_id (UUID | None): Parent topic UUID (``None`` for top-level disciplines).\n    code (str | None): Optional syllabus numbering code (e.g., ``\"2.1.3\"``).\n    title (str): Human-readable topic title.\n    description (str | None): Optional detailed syllabus notes.\n    order_index (int): Zero-based sort order among siblings.\n    depth (int): Tree nesting depth (``0`` for roots, at most ``6``).\n    direct_chunk_count (int): Distinct active bibliography chunks linked directly to this node.\n    total_chunk_count (int): Distinct active bibliography chunks across this node and subtree.\n    past_question_count (int): Distinct active past-exam questions across this node and subtree.\n    children (list[SyllabusTopicNode]): Ordered nested child syllabus nodes.",
+        "properties": {
+          "children": {
+            "items": {
+              "$ref": "#/components/schemas/SyllabusTopicNode"
+            },
+            "title": "Children",
+            "type": "array"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "depth": {
+            "title": "Depth",
+            "type": "integer"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "direct_chunk_count": {
+            "title": "Direct Chunk Count",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "order_index": {
+            "title": "Order Index",
+            "type": "integer"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
+          },
+          "past_question_count": {
+            "title": "Past Question Count",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "total_chunk_count": {
+            "title": "Total Chunk Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "parent_id",
+          "code",
+          "title",
+          "description",
+          "order_index",
+          "depth",
+          "direct_chunk_count",
+          "total_chunk_count",
+          "past_question_count"
+        ],
+        "title": "SyllabusTopicNode",
+        "type": "object"
+      },
+      "SyllabusTopicRead": {
+        "description": "Flat persisted representation of a single syllabus topic row.\n\nAttributes:\n    id (UUID): Unique topic identifier.\n    exam_id (UUID): Owning exam UUID.\n    parent_id (UUID | None): Optional parent topic UUID.\n    code (str | None): Optional syllabus numbering code.\n    title (str): Topic title.\n    description (str | None): Optional detailed syllabus description.\n    order_index (int): Sort order among siblings.\n    depth (int): Nesting depth (``0..6``).\n    source_document_id (UUID | None): Source syllabus document UUID if AI-extracted.\n    created_at (datetime): UTC creation timestamp.\n    updated_at (datetime): Last UTC modification timestamp.",
+        "properties": {
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "depth": {
+            "title": "Depth",
+            "type": "integer"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "exam_id": {
+            "format": "uuid",
+            "title": "Exam Id",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "order_index": {
+            "title": "Order Index",
+            "type": "integer"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
+          },
+          "source_document_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Document Id"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "exam_id",
+          "parent_id",
+          "code",
+          "title",
+          "description",
+          "order_index",
+          "depth",
+          "source_document_id",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "SyllabusTopicRead",
+        "type": "object"
+      },
+      "SyllabusTopicUpdate": {
+        "description": "Partial update payload for ``PATCH /api/v1/exams/{exam_id}/syllabus/topics/{topic_id}``.\n\nPassing ``{\"parent_id\": null}`` promotes a subtopic to a root discipline. Non-nullable\nfields (``title`` and ``order_index``) reject explicit ``null`` values.\n\nAttributes:\n    parent_id (UUID | None): New parent topic UUID (or ``None`` to move to root).\n    code (str | None): Updated or cleared syllabus code.\n    title (str | None): Updated non-blank title.\n    description (str | None): Updated or cleared description.\n    order_index (int | None): Updated non-negative sibling position.",
+        "properties": {
+          "code": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "order_index": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Index"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "title": "SyllabusTopicUpdate",
+        "type": "object"
+      },
       "TraceStatus": {
         "description": "Outcome status recorded for an agent execution trace step.",
         "enum": [
@@ -628,6 +1695,613 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/exams": {
+      "get": {
+        "description": "Return a paginated list of owner-scoped study exams with summary counters.\n\nArgs:\n    owner_id (CurrentUserId): Resolved local or authenticated owner UUID.\n    session (DbSession): Request-scoped async database session.\n    exam_service (ExamServiceDep): Domain exam service.\n    page (int, optional): 1-based page number (``>= 1``). Defaults to ``1``.\n    page_size (int, optional): Items per page (``1..100``). Defaults to ``20``.\n\nReturns:\n    PaginatedResponse[ExamListItem]: Paginated exam list with counts and accuracy summary.",
+        "operationId": "listExams",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Page Size",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedResponse_ExamListItem_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List study exams with summary statistics",
+        "tags": [
+          "exams"
+        ]
+      },
+      "post": {
+        "description": "Create a new study exam configuration scoped to the current owner.\n\nArgs:\n    payload (ExamCreate): Validated exam metadata, language, and default scoring rules.\n    owner_id (CurrentUserId): Resolved local or authenticated owner UUID.\n    session (DbSession): Request-scoped async database session.\n    exam_service (ExamServiceDep): Domain exam service.\n\nReturns:\n    ExamRead: Newly created exam record.",
+        "operationId": "createExam",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExamCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExamRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Create a new study exam",
+        "tags": [
+          "exams"
+        ]
+      }
+    },
+    "/api/v1/exams/{exam_id}": {
+      "delete": {
+        "description": "Delete an owner-scoped study exam and cascade relational dependent rows.\n\nArgs:\n    exam_id (UUID): Target exam UUID.\n    owner_id (CurrentUserId): Resolved local or authenticated owner UUID.\n    session (DbSession): Request-scoped async database session.\n    exam_service (ExamServiceDep): Domain exam service.\n\nReturns:\n    Response: Empty ``204 No Content`` response on success.",
+        "operationId": "deleteExam",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "exam_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Exam Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete an exam and its relational dependents",
+        "tags": [
+          "exams"
+        ]
+      },
+      "get": {
+        "description": "Return full metadata, summary counters, and bibliography coverage for an exam.\n\nArgs:\n    exam_id (UUID): Target exam UUID.\n    owner_id (CurrentUserId): Resolved local or authenticated owner UUID.\n    session (DbSession): Request-scoped async database session.\n    exam_service (ExamServiceDep): Domain exam service.\n\nReturns:\n    ExamDetail: Exam configuration enriched with summary stats and coverage metrics.",
+        "operationId": "getExam",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "exam_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Exam Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExamDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get exam details and bibliographic coverage summary",
+        "tags": [
+          "exams"
+        ]
+      },
+      "patch": {
+        "description": "Apply partial updates to an owner-scoped study exam.\n\nArgs:\n    exam_id (UUID): Target exam UUID.\n    payload (ExamUpdate): Partial fields to modify.\n    owner_id (CurrentUserId): Resolved local or authenticated owner UUID.\n    session (DbSession): Request-scoped async database session.\n    exam_service (ExamServiceDep): Domain exam service.\n\nReturns:\n    ExamRead: Updated exam record.",
+        "operationId": "updateExam",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "exam_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Exam Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExamUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExamRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Partially update exam metadata and scoring defaults",
+        "tags": [
+          "exams"
+        ]
+      }
+    },
+    "/api/v1/exams/{exam_id}/syllabus": {
+      "get": {
+        "description": "Return the full nested syllabus tree enriched with direct and aggregated coverage metrics.\n\nArgs:\n    exam_id (UUID): Owning exam UUID.\n    owner_id (CurrentUserId): Resolved local or authenticated owner UUID.\n    session (DbSession): Request-scoped async database session.\n    syllabus_service (SyllabusServiceDep): Domain syllabus service.\n\nReturns:\n    list[SyllabusTopicNode]: Ordered root syllabus nodes with nested ``children``.",
+        "operationId": "getSyllabusTree",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "exam_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Exam Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SyllabusTopicNode"
+                  },
+                  "title": "Response Getsyllabustree",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get nested syllabus topic tree with bibliographic coverage counts",
+        "tags": [
+          "syllabus"
+        ]
+      }
+    },
+    "/api/v1/exams/{exam_id}/syllabus/reorder": {
+      "post": {
+        "description": "Reposition and reorder multiple syllabus topics inside a single database transaction.\n\nArgs:\n    exam_id (UUID): Owning exam UUID.\n    payload (SyllabusReorderRequest): Batch of ``(topic_id, parent_id, order_index)`` items.\n    owner_id (CurrentUserId): Resolved local or authenticated owner UUID.\n    session (DbSession): Request-scoped async database session.\n    syllabus_service (SyllabusServiceDep): Domain syllabus service.\n\nReturns:\n    list[SyllabusTopicNode]: Updated nested syllabus tree after atomic reordering.",
+        "operationId": "reorderSyllabusTopics",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "exam_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Exam Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SyllabusReorderRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SyllabusTopicNode"
+                  },
+                  "title": "Response Reordersyllabustopics",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Atomically reorder and reparent a batch of syllabus topics",
+        "tags": [
+          "syllabus"
+        ]
+      }
+    },
+    "/api/v1/exams/{exam_id}/syllabus/topics": {
+      "post": {
+        "description": "Create a manual topic node inside an owner-scoped exam syllabus tree.\n\nArgs:\n    exam_id (UUID): Owning exam UUID.\n    payload (SyllabusTopicCreate): Validated topic creation payload.\n    owner_id (CurrentUserId): Resolved local or authenticated owner UUID.\n    session (DbSession): Request-scoped async database session.\n    syllabus_service (SyllabusServiceDep): Domain syllabus service.\n\nReturns:\n    SyllabusTopicRead: Newly created syllabus topic record.",
+        "operationId": "createSyllabusTopic",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "exam_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Exam Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SyllabusTopicCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyllabusTopicRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Create a syllabus topic node manually",
+        "tags": [
+          "syllabus"
+        ]
+      }
+    },
+    "/api/v1/exams/{exam_id}/syllabus/topics/{topic_id}": {
+      "delete": {
+        "description": "Delete an owner-scoped syllabus topic and cascade-remove its descendant nodes.\n\nArgs:\n    exam_id (UUID): Owning exam UUID.\n    topic_id (UUID): Target syllabus topic UUID.\n    owner_id (CurrentUserId): Resolved local or authenticated owner UUID.\n    session (DbSession): Request-scoped async database session.\n    syllabus_service (SyllabusServiceDep): Domain syllabus service.\n\nReturns:\n    Response: Empty ``204 No Content`` response on success.",
+        "operationId": "deleteSyllabusTopic",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "exam_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Exam Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "topic_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Topic Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete a syllabus topic and its descendant subtree",
+        "tags": [
+          "syllabus"
+        ]
+      },
+      "patch": {
+        "description": "Edit topic metadata or reparent a subtree with anti-cycle and max-depth validation.\n\nArgs:\n    exam_id (UUID): Owning exam UUID.\n    topic_id (UUID): Target syllabus topic UUID.\n    payload (SyllabusTopicUpdate): Partial update payload.\n    owner_id (CurrentUserId): Resolved local or authenticated owner UUID.\n    session (DbSession): Request-scoped async database session.\n    syllabus_service (SyllabusServiceDep): Domain syllabus service.\n\nReturns:\n    SyllabusTopicRead: Updated syllabus topic record.",
+        "operationId": "updateSyllabusTopic",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "exam_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Exam Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "topic_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Topic Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SyllabusTopicUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyllabusTopicRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Update or reparent a syllabus topic node",
+        "tags": [
+          "syllabus"
+        ]
+      }
+    },
     "/api/v1/health": {
       "get": {
         "description": "Return API readiness metadata and dependency health probes.\n\nArgs:\n    request (Request): Current FastAPI request providing app state settings.\n    _owner_id (CurrentUserId): Resolved local/authenticated owner identity.\n\nReturns:\n    HealthResponse: Structured health payload including version and dependency flags.",

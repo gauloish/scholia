@@ -2,6 +2,16 @@
 
 import {
   type Options,
+  listExams,
+  createExam,
+  deleteExam,
+  getExam,
+  updateExam,
+  getSyllabusTree,
+  reorderSyllabusTopics,
+  createSyllabusTopic,
+  deleteSyllabusTopic,
+  updateSyllabusTopic,
   getHealth,
   listJobs,
   getJob,
@@ -16,6 +26,32 @@ import {
   type UseMutationOptions,
 } from "@tanstack/react-query";
 import type {
+  ListExamsData,
+  ListExamsError,
+  ListExamsResponse,
+  CreateExamData,
+  CreateExamError,
+  CreateExamResponse,
+  DeleteExamData,
+  DeleteExamError,
+  DeleteExamResponse,
+  GetExamData,
+  UpdateExamData,
+  UpdateExamError,
+  UpdateExamResponse,
+  GetSyllabusTreeData,
+  ReorderSyllabusTopicsData,
+  ReorderSyllabusTopicsError,
+  ReorderSyllabusTopicsResponse,
+  CreateSyllabusTopicData,
+  CreateSyllabusTopicError,
+  CreateSyllabusTopicResponse,
+  DeleteSyllabusTopicData,
+  DeleteSyllabusTopicError,
+  DeleteSyllabusTopicResponse,
+  UpdateSyllabusTopicData,
+  UpdateSyllabusTopicError,
+  UpdateSyllabusTopicResponse,
   GetHealthData,
   ListJobsData,
   ListJobsError,
@@ -63,13 +99,13 @@ const createQueryKey = <TOptions extends Options>(
   return [params];
 };
 
-export const getHealthQueryKey = (options?: Options<GetHealthData>) =>
-  createQueryKey("getHealth", options);
+export const listExamsQueryKey = (options?: Options<ListExamsData>) =>
+  createQueryKey("listExams", options);
 
-export const getHealthOptions = (options?: Options<GetHealthData>) => {
+export const listExamsOptions = (options?: Options<ListExamsData>) => {
   return queryOptions({
     queryFn: async ({ queryKey, signal }) => {
-      const { data } = await getHealth({
+      const { data } = await listExams({
         ...options,
         ...queryKey[0],
         signal,
@@ -77,25 +113,7 @@ export const getHealthOptions = (options?: Options<GetHealthData>) => {
       });
       return data;
     },
-    queryKey: getHealthQueryKey(options),
-  });
-};
-
-export const listJobsQueryKey = (options?: Options<ListJobsData>) =>
-  createQueryKey("listJobs", options);
-
-export const listJobsOptions = (options?: Options<ListJobsData>) => {
-  return queryOptions({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await listJobs({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: listJobsQueryKey(options),
+    queryKey: listExamsQueryKey(options),
   });
 };
 
@@ -131,6 +149,307 @@ const createInfiniteParams = <
     };
   }
   return params as unknown as typeof page;
+};
+
+export const listExamsInfiniteQueryKey = (
+  options?: Options<ListExamsData>,
+): QueryKey<Options<ListExamsData>> => createQueryKey("listExams", options, true);
+
+export const listExamsInfiniteOptions = (options?: Options<ListExamsData>) => {
+  return infiniteQueryOptions<
+    ListExamsResponse,
+    ListExamsError,
+    InfiniteData<ListExamsResponse>,
+    QueryKey<Options<ListExamsData>>,
+    number | Pick<QueryKey<Options<ListExamsData>>[0], "body" | "headers" | "path" | "query">
+  >(
+    // @ts-ignore
+    {
+      queryFn: async ({ pageParam, queryKey, signal }) => {
+        // @ts-ignore
+        const page: Pick<
+          QueryKey<Options<ListExamsData>>[0],
+          "body" | "headers" | "path" | "query"
+        > =
+          typeof pageParam === "object"
+            ? pageParam
+            : {
+                query: {
+                  page: pageParam,
+                },
+              };
+        const params = createInfiniteParams(queryKey, page);
+        const { data } = await listExams({
+          ...options,
+          ...params,
+          signal,
+          throwOnError: true,
+        });
+        return data;
+      },
+      queryKey: listExamsInfiniteQueryKey(options),
+    },
+  );
+};
+
+export const createExamQueryKey = (options: Options<CreateExamData>) =>
+  createQueryKey("createExam", options);
+
+export const createExamOptions = (options: Options<CreateExamData>) => {
+  return queryOptions({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await createExam({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: createExamQueryKey(options),
+  });
+};
+
+export const createExamMutation = (options?: Partial<Options<CreateExamData>>) => {
+  const mutationOptions: UseMutationOptions<
+    CreateExamResponse,
+    CreateExamError,
+    Options<CreateExamData>
+  > = {
+    mutationFn: async (localOptions) => {
+      const { data } = await createExam({
+        ...options,
+        ...localOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const deleteExamMutation = (options?: Partial<Options<DeleteExamData>>) => {
+  const mutationOptions: UseMutationOptions<
+    DeleteExamResponse,
+    DeleteExamError,
+    Options<DeleteExamData>
+  > = {
+    mutationFn: async (localOptions) => {
+      const { data } = await deleteExam({
+        ...options,
+        ...localOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getExamQueryKey = (options: Options<GetExamData>) =>
+  createQueryKey("getExam", options);
+
+export const getExamOptions = (options: Options<GetExamData>) => {
+  return queryOptions({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getExam({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getExamQueryKey(options),
+  });
+};
+
+export const updateExamMutation = (options?: Partial<Options<UpdateExamData>>) => {
+  const mutationOptions: UseMutationOptions<
+    UpdateExamResponse,
+    UpdateExamError,
+    Options<UpdateExamData>
+  > = {
+    mutationFn: async (localOptions) => {
+      const { data } = await updateExam({
+        ...options,
+        ...localOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getSyllabusTreeQueryKey = (options: Options<GetSyllabusTreeData>) =>
+  createQueryKey("getSyllabusTree", options);
+
+export const getSyllabusTreeOptions = (options: Options<GetSyllabusTreeData>) => {
+  return queryOptions({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getSyllabusTree({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getSyllabusTreeQueryKey(options),
+  });
+};
+
+export const reorderSyllabusTopicsQueryKey = (options: Options<ReorderSyllabusTopicsData>) =>
+  createQueryKey("reorderSyllabusTopics", options);
+
+export const reorderSyllabusTopicsOptions = (options: Options<ReorderSyllabusTopicsData>) => {
+  return queryOptions({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await reorderSyllabusTopics({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: reorderSyllabusTopicsQueryKey(options),
+  });
+};
+
+export const reorderSyllabusTopicsMutation = (
+  options?: Partial<Options<ReorderSyllabusTopicsData>>,
+) => {
+  const mutationOptions: UseMutationOptions<
+    ReorderSyllabusTopicsResponse,
+    ReorderSyllabusTopicsError,
+    Options<ReorderSyllabusTopicsData>
+  > = {
+    mutationFn: async (localOptions) => {
+      const { data } = await reorderSyllabusTopics({
+        ...options,
+        ...localOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const createSyllabusTopicQueryKey = (options: Options<CreateSyllabusTopicData>) =>
+  createQueryKey("createSyllabusTopic", options);
+
+export const createSyllabusTopicOptions = (options: Options<CreateSyllabusTopicData>) => {
+  return queryOptions({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await createSyllabusTopic({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: createSyllabusTopicQueryKey(options),
+  });
+};
+
+export const createSyllabusTopicMutation = (
+  options?: Partial<Options<CreateSyllabusTopicData>>,
+) => {
+  const mutationOptions: UseMutationOptions<
+    CreateSyllabusTopicResponse,
+    CreateSyllabusTopicError,
+    Options<CreateSyllabusTopicData>
+  > = {
+    mutationFn: async (localOptions) => {
+      const { data } = await createSyllabusTopic({
+        ...options,
+        ...localOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const deleteSyllabusTopicMutation = (
+  options?: Partial<Options<DeleteSyllabusTopicData>>,
+) => {
+  const mutationOptions: UseMutationOptions<
+    DeleteSyllabusTopicResponse,
+    DeleteSyllabusTopicError,
+    Options<DeleteSyllabusTopicData>
+  > = {
+    mutationFn: async (localOptions) => {
+      const { data } = await deleteSyllabusTopic({
+        ...options,
+        ...localOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const updateSyllabusTopicMutation = (
+  options?: Partial<Options<UpdateSyllabusTopicData>>,
+) => {
+  const mutationOptions: UseMutationOptions<
+    UpdateSyllabusTopicResponse,
+    UpdateSyllabusTopicError,
+    Options<UpdateSyllabusTopicData>
+  > = {
+    mutationFn: async (localOptions) => {
+      const { data } = await updateSyllabusTopic({
+        ...options,
+        ...localOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getHealthQueryKey = (options?: Options<GetHealthData>) =>
+  createQueryKey("getHealth", options);
+
+export const getHealthOptions = (options?: Options<GetHealthData>) => {
+  return queryOptions({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getHealth({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getHealthQueryKey(options),
+  });
+};
+
+export const listJobsQueryKey = (options?: Options<ListJobsData>) =>
+  createQueryKey("listJobs", options);
+
+export const listJobsOptions = (options?: Options<ListJobsData>) => {
+  return queryOptions({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listJobs({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listJobsQueryKey(options),
+  });
 };
 
 export const listJobsInfiniteQueryKey = (
