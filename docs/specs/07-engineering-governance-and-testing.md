@@ -27,7 +27,7 @@
 - **Restrição Operacional para Agentes de IA:** proibição absoluta de executar `git push` (commits permanecem sempre locais para revisão humana).
 
 ### 1.2. Versionamento Automático SemVer / ZeroVer (`release-please`)
-O versionamento é 100% automatizado no GitHub via **`googleapis/release-please-action`** com **versão única unificada** para o monorepo, garantindo sincronia entre `CHANGELOG.md`, `backend/pyproject.toml` e `frontend/package.json` sem jamais quebrar *branch protection* em `main`.
+O versionamento é 100% automatizado no GitHub via **`googleapis/release-please-action`** com **versão única unificada** para o monorepo, garantindo sincronia entre `CHANGELOG.md`, `backend/pyproject.toml`, `backend/uv.lock`, `backend/openapi.json` e `frontend/package.json` sem jamais quebrar *branch protection* em `main`.
 
 - **Configuração Canônica (`release-please-config.json`):**
   ```json
@@ -42,6 +42,12 @@ O versionamento é 100% automatizado no GitHub via **`googleapis/release-please-
         "changelog-path": "CHANGELOG.md",
         "extra-files": [
           { "type": "toml", "path": "backend/pyproject.toml", "jsonpath": "$.project.version" },
+          {
+            "type": "toml",
+            "path": "backend/uv.lock",
+            "jsonpath": "$.package[?(@.name.value=='scholia')].version"
+          },
+          { "type": "json", "path": "backend/openapi.json", "jsonpath": "$.info.version" },
           { "type": "json", "path": "frontend/package.json", "jsonpath": "$.version" }
         ]
       }
@@ -115,7 +121,7 @@ Todo código de produção é documentado em **inglês** (conforme tabela de idi
 - **`mypy` (`backend/pyproject.toml`):**
   - `strict = true`, `plugins = ["pydantic.mypy"]`, `warn_unreachable = true`, `disallow_any_generics = true`
 - **Biome (`frontend/biome.json`):**
-  - Linter e formatter unificados sobre `frontend/src/` (ignorando apenas `dist/` e `coverage/`; formatando `src/api/generated/` após `openapi:sync`).
+  - Linter e formatter unificados sobre o frontend (ignorando apenas `dist/`, `coverage/` e `node_modules/`; formatando `src/api/generated/` após `openapi:sync` com linter desabilitado nesse diretório; e desabilitando apenas o formatter em `package.json` para tolerar a reserialização JSON do `release-please` sem perder o linting).
 - **TypeScript (`frontend/tsconfig.json`):**
   - `"strict": true`, `"noUncheckedIndexedAccess": true`, `"noEmit": true` validado no CI.
 
