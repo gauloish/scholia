@@ -14,6 +14,7 @@ NON_RETRYABLE_ERROR_CODES: frozenset[str] = frozenset(
         "vlm_limit_exceeded",
         "invalid_page_range",
         "unregistered_job_handler",
+        "generation_quality_threshold_failed",
     }
 )
 
