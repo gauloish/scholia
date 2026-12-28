@@ -1,3 +1,5 @@
+import { client } from "@/api/generated/client.gen";
+
 /**
  * Canonical RFC 9457 Problem Details structure emitted by the Scholia FastAPI backend.
  */
@@ -50,6 +52,18 @@ export function resolveApiBaseUrl(overrideUrl?: string): string {
 }
 
 /**
+ * Configure the generated OpenAPI fetch client with the resolved Scholia API base URL.
+ *
+ * @param {string | undefined} [overrideUrl] - Optional explicit base URL override.
+ * @returns {string} Configured base URL applied to the singleton SDK client.
+ */
+export function configureApiClient(overrideUrl?: string): string {
+  const baseUrl = resolveApiBaseUrl(overrideUrl);
+  client.setConfig({ baseUrl });
+  return baseUrl;
+}
+
+/**
  * Normalize an unknown error response into a structured ``ApiProblemError``.
  *
  * @param {unknown} payload - Raw parsed error payload returned by the generated SDK client.
@@ -57,6 +71,10 @@ export function resolveApiBaseUrl(overrideUrl?: string): string {
  * @returns {ApiProblemError} Structured error ready for actionable UI alerts.
  */
 export function toApiProblemError(payload: unknown, fallbackStatus = 500): ApiProblemError {
+  if (payload instanceof ApiProblemError) {
+    return payload;
+  }
+
   if (
     typeof payload === "object" &&
     payload !== null &&
@@ -91,4 +109,32 @@ export function toApiProblemError(payload: unknown, fallbackStatus = 500): ApiPr
     request_id: null,
     meta: {},
   });
+}
+
+const ERROR_CODE_MESSAGES_PT: Record<string, string> = {
+  insufficient_bibliography:
+    "Um ou mais tópicos selecionados ainda não possuem bibliografia indexada e ativa.",
+  budget_exceeded:
+    "O teto de gasto configurado (diário ou por job) foi atingido. Consulte o painel de custos.",
+  duplicate_document_in_exam: "Este arquivo já foi enviado anteriormente para o mesmo exame.",
+  embedding_config_mismatch:
+    "O modelo de embeddings no .env diverge do banco vetorial. Execute a reindexação.",
+  resource_not_found: "O recurso solicitado não foi encontrado.",
+  invalid_state_transition: "Esta operação não é permitida no estado atual do recurso.",
+  validation_error: "Os dados informados são inválidos. Revise os campos destacados.",
+};
+
+/**
+ * Translate an unknown SDK or network error into an actionable PT-BR user-facing message.
+ *
+ * @param {unknown} error - Thrown error from TanStack Query/Mutation or fetch.
+ * @returns {string} Concise Portuguese message suitable for inline error banners.
+ */
+export function formatApiErrorMessage(error: unknown): string {
+  const problem = toApiProblemError(error);
+  const mapped = ERROR_CODE_MESSAGES_PT[problem.errorCode];
+  if (mapped) {
+    return mapped;
+  }
+  return problem.message || "Ocorreu um erro inesperado ao processar a solicitação.";
 }
