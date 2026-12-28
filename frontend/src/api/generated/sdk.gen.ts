@@ -43,6 +43,18 @@ import type {
   ReprocessDocumentData,
   ReprocessDocumentResponse,
   ReprocessDocumentError,
+  ListPastQuestionsData,
+  ListPastQuestionsResponse,
+  ListPastQuestionsError,
+  DeletePastQuestionData,
+  DeletePastQuestionResponse,
+  DeletePastQuestionError,
+  GetPastQuestionData,
+  GetPastQuestionResponse,
+  GetPastQuestionError,
+  UpdatePastQuestionData,
+  UpdatePastQuestionResponse,
+  UpdatePastQuestionError,
   GetSyllabusTreeData,
   GetSyllabusTreeResponse,
   GetSyllabusTreeError,
@@ -441,6 +453,127 @@ export const reprocessDocument = <ThrowOnError extends boolean = false>(
   >({
     url: "/api/v1/exams/{exam_id}/documents/{document_id}/reprocess",
     ...options,
+  });
+};
+
+/**
+ * List extracted past-exam questions for curation
+ * Return a paginated, filterable list of extracted past-exam questions for ``exam_id``.
+ *
+ * Args:
+ * exam_id (UUID): Owning exam UUID.
+ * owner_id (CurrentUserId): Resolved local or authenticated owner UUID.
+ * session (DbSession): Request-scoped async database session.
+ * service (PastQuestionServiceDep): Past-question curation service.
+ * document_id (UUID | None, optional): Filter by source document UUID.
+ * topic_id (UUID | None, optional): Filter by linked syllabus topic UUID.
+ * board (str | None, optional): Filter by examination board name.
+ * exam_year (int | None, optional): Filter by exam year (``1990..2100``).
+ * is_active (bool | None, optional): Filter by curation active flag.
+ * has_visual_dependency (bool | None, optional): Filter by visual dependency flag.
+ * q (str | None, optional): Substring search query across question stem/number.
+ * page (int, optional): 1-based page number (``>= 1``). Defaults to ``1``.
+ * page_size (int, optional): Items per page (``1..100``). Defaults to ``20``.
+ *
+ * Returns:
+ * PaginatedResponse[PastQuestionRead]: Paginated extracted past-exam questions.
+ */
+export const listPastQuestions = <ThrowOnError extends boolean = false>(
+  options: Options<ListPastQuestionsData, ThrowOnError>,
+) => {
+  return (options.client ?? _heyApiClient).get<
+    ListPastQuestionsResponse,
+    ListPastQuestionsError,
+    ThrowOnError
+  >({
+    url: "/api/v1/exams/{exam_id}/past-questions",
+    ...options,
+  });
+};
+
+/**
+ * Delete a past-exam question from PostgreSQL and Qdrant
+ * Delete a past-exam question from PostgreSQL and remove its Qdrant vector point.
+ *
+ * Args:
+ * exam_id (UUID): Owning exam UUID.
+ * question_id (UUID): Target past question UUID.
+ * owner_id (CurrentUserId): Resolved local or authenticated owner UUID.
+ * session (DbSession): Request-scoped async database session.
+ * service (PastQuestionServiceDep): Past-question curation service.
+ *
+ * Returns:
+ * Response: Empty ``204 No Content`` response on success.
+ */
+export const deletePastQuestion = <ThrowOnError extends boolean = false>(
+  options: Options<DeletePastQuestionData, ThrowOnError>,
+) => {
+  return (options.client ?? _heyApiClient).delete<
+    DeletePastQuestionResponse,
+    DeletePastQuestionError,
+    ThrowOnError
+  >({
+    url: "/api/v1/exams/{exam_id}/past-questions/{question_id}",
+    ...options,
+  });
+};
+
+/**
+ * Get full detail of an extracted past-exam question
+ * Return complete metadata, options, topic links, and derived figures for one question.
+ *
+ * Args:
+ * exam_id (UUID): Owning exam UUID.
+ * question_id (UUID): Target past question UUID.
+ * owner_id (CurrentUserId): Resolved local or authenticated owner UUID.
+ * session (DbSession): Request-scoped async database session.
+ * service (PastQuestionServiceDep): Past-question curation service.
+ *
+ * Returns:
+ * PastQuestionRead: Complete past-exam question payload.
+ */
+export const getPastQuestion = <ThrowOnError extends boolean = false>(
+  options: Options<GetPastQuestionData, ThrowOnError>,
+) => {
+  return (options.client ?? _heyApiClient).get<
+    GetPastQuestionResponse,
+    GetPastQuestionError,
+    ThrowOnError
+  >({
+    url: "/api/v1/exams/{exam_id}/past-questions/{question_id}",
+    ...options,
+  });
+};
+
+/**
+ * Curate a past-exam question and synchronize Qdrant immediately
+ * Apply partial curation edits and propagate changes immediately to Qdrant.
+ *
+ * Args:
+ * exam_id (UUID): Owning exam UUID.
+ * question_id (UUID): Target past question UUID.
+ * payload (PastQuestionUpdate): Partial curation payload (stem, options, answer, toggle).
+ * owner_id (CurrentUserId): Resolved local or authenticated owner UUID.
+ * session (DbSession): Request-scoped async database session.
+ * service (PastQuestionServiceDep): Past-question curation service.
+ *
+ * Returns:
+ * PastQuestionRead: Updated past-exam question record.
+ */
+export const updatePastQuestion = <ThrowOnError extends boolean = false>(
+  options: Options<UpdatePastQuestionData, ThrowOnError>,
+) => {
+  return (options.client ?? _heyApiClient).patch<
+    UpdatePastQuestionResponse,
+    UpdatePastQuestionError,
+    ThrowOnError
+  >({
+    url: "/api/v1/exams/{exam_id}/past-questions/{question_id}",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options?.headers,
+    },
   });
 };
 

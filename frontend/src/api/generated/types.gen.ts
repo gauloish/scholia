@@ -552,6 +552,93 @@ export type PaginatedResponseJobRead = {
   total_pages: number;
 };
 
+export type PaginatedResponsePastQuestionRead = {
+  items: Array<PastQuestionRead>;
+  page: number;
+  page_size: number;
+  total: number;
+  total_pages: number;
+};
+
+/**
+ * Single multiple-choice option stored inside ``past_questions.options_json``.
+ *
+ * Attributes:
+ * label (str): Uppercase option letter ``A`` through ``E``.
+ * text (str): Option statement text in Markdown/LaTeX.
+ */
+export type PastQuestionOption = {
+  label: string;
+  text: string;
+};
+
+/**
+ * Canonical representation of an extracted past-exam question with topic links.
+ *
+ * Attributes:
+ * id (UUID): Past question UUID (matches Qdrant ``point_id`` 1:1).
+ * exam_id (UUID): Owning exam UUID.
+ * document_id (UUID): Source ``past_exam`` document UUID.
+ * question_number (str | None): Original booklet question number.
+ * question_type (PastQuestionType): ``multiple_choice`` or ``true_false``.
+ * stem (str): Complete self-contained question stem.
+ * options (list[PastQuestionOption]): Ordered options (empty for ``true_false``).
+ * correct_answer (str | None): Official answer (``A``-``E``, ``TRUE``, ``FALSE``, or
+ * ``None``).
+ * board (str | None): Examination board (e.g., ``FGV``, ``Cebraspe``).
+ * exam_year (int | None): Exam administration year.
+ * page_number (int | None): 1-based page number where the question starts.
+ * has_visual_dependency (bool): Whether the item relies on an external figure/chart.
+ * derived_image_keys (list[str]): Storage keys of derived figures extracted from its page.
+ * is_active (bool): Whether this item is eligible for few-shot retrieval.
+ * topic_ids (list[UUID]): Linked syllabus topic UUIDs.
+ * created_at (datetime): Creation timestamp in UTC.
+ * updated_at (datetime): Last update timestamp in UTC.
+ */
+export type PastQuestionRead = {
+  board: string | null;
+  correct_answer: string | null;
+  created_at: string;
+  derived_image_keys: Array<string>;
+  document_id: string;
+  exam_id: string;
+  exam_year: number | null;
+  has_visual_dependency: boolean;
+  id: string;
+  is_active: boolean;
+  options: Array<PastQuestionOption>;
+  page_number: number | null;
+  question_number: string | null;
+  question_type: "multiple_choice" | "true_false";
+  stem: string;
+  topic_ids: Array<string>;
+  updated_at: string;
+};
+
+/**
+ * Partial curation payload updating a past-exam question and syncing Qdrant.
+ *
+ * Attributes:
+ * stem (str | None): Updated question stem.
+ * options (list[PastQuestionOption] | None): Updated multiple-choice options.
+ * correct_answer (str | None): Updated answer (``A``-``E``, ``TRUE``, ``FALSE``, or ``None``).
+ * topic_ids (list[UUID] | None): Complete replacement list of linked syllabus topic UUIDs.
+ * has_visual_dependency (bool | None): Updated visual dependency flag.
+ * is_active (bool | None): Active curation toggle controlling few-shot eligibility.
+ * board (str | None): Updated examination board label.
+ * exam_year (int | None): Updated exam year (``1990..2100``).
+ */
+export type PastQuestionUpdate = {
+  board?: string | null;
+  correct_answer?: string | null;
+  exam_year?: number | null;
+  has_visual_dependency?: boolean | null;
+  is_active?: boolean | null;
+  options?: Array<PastQuestionOption> | null;
+  stem?: string | null;
+  topic_ids?: Array<string> | null;
+};
+
 /**
  * Canonical RFC 9457 error response body emitted by all API error handlers.
  *
@@ -1125,6 +1212,146 @@ export type ReprocessDocumentResponses = {
 
 export type ReprocessDocumentResponse =
   ReprocessDocumentResponses[keyof ReprocessDocumentResponses];
+
+export type ListPastQuestionsData = {
+  body?: never;
+  path: {
+    exam_id: string;
+  };
+  query?: {
+    document_id?: string | null;
+    topic_id?: string | null;
+    board?: string | null;
+    exam_year?: number | null;
+    is_active?: boolean | null;
+    has_visual_dependency?: boolean | null;
+    q?: string | null;
+    page?: number;
+    page_size?: number;
+  };
+  url: "/api/v1/exams/{exam_id}/past-questions";
+};
+
+export type ListPastQuestionsErrors = {
+  /**
+   * Not Found
+   */
+  404: ProblemDetail;
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ListPastQuestionsError = ListPastQuestionsErrors[keyof ListPastQuestionsErrors];
+
+export type ListPastQuestionsResponses = {
+  /**
+   * Successful Response
+   */
+  200: PaginatedResponsePastQuestionRead;
+};
+
+export type ListPastQuestionsResponse =
+  ListPastQuestionsResponses[keyof ListPastQuestionsResponses];
+
+export type DeletePastQuestionData = {
+  body?: never;
+  path: {
+    exam_id: string;
+    question_id: string;
+  };
+  query?: never;
+  url: "/api/v1/exams/{exam_id}/past-questions/{question_id}";
+};
+
+export type DeletePastQuestionErrors = {
+  /**
+   * Not Found
+   */
+  404: ProblemDetail;
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type DeletePastQuestionError = DeletePastQuestionErrors[keyof DeletePastQuestionErrors];
+
+export type DeletePastQuestionResponses = {
+  /**
+   * Successful Response
+   */
+  204: void;
+};
+
+export type DeletePastQuestionResponse =
+  DeletePastQuestionResponses[keyof DeletePastQuestionResponses];
+
+export type GetPastQuestionData = {
+  body?: never;
+  path: {
+    exam_id: string;
+    question_id: string;
+  };
+  query?: never;
+  url: "/api/v1/exams/{exam_id}/past-questions/{question_id}";
+};
+
+export type GetPastQuestionErrors = {
+  /**
+   * Not Found
+   */
+  404: ProblemDetail;
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetPastQuestionError = GetPastQuestionErrors[keyof GetPastQuestionErrors];
+
+export type GetPastQuestionResponses = {
+  /**
+   * Successful Response
+   */
+  200: PastQuestionRead;
+};
+
+export type GetPastQuestionResponse = GetPastQuestionResponses[keyof GetPastQuestionResponses];
+
+export type UpdatePastQuestionData = {
+  body: PastQuestionUpdate;
+  path: {
+    exam_id: string;
+    question_id: string;
+  };
+  query?: never;
+  url: "/api/v1/exams/{exam_id}/past-questions/{question_id}";
+};
+
+export type UpdatePastQuestionErrors = {
+  /**
+   * Not Found
+   */
+  404: ProblemDetail;
+  /**
+   * Unprocessable Entity
+   */
+  422: ProblemDetail;
+};
+
+export type UpdatePastQuestionError = UpdatePastQuestionErrors[keyof UpdatePastQuestionErrors];
+
+export type UpdatePastQuestionResponses = {
+  /**
+   * Successful Response
+   */
+  200: PastQuestionRead;
+};
+
+export type UpdatePastQuestionResponse =
+  UpdatePastQuestionResponses[keyof UpdatePastQuestionResponses];
 
 export type GetSyllabusTreeData = {
   body?: never;

@@ -2022,6 +2022,322 @@
         "title": "PaginatedResponse[JobRead]",
         "type": "object"
       },
+      "PaginatedResponse_PastQuestionRead_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PastQuestionRead"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "page": {
+            "minimum": 1,
+            "title": "Page",
+            "type": "integer"
+          },
+          "page_size": {
+            "minimum": 1,
+            "title": "Page Size",
+            "type": "integer"
+          },
+          "total": {
+            "minimum": 0,
+            "title": "Total",
+            "type": "integer"
+          },
+          "total_pages": {
+            "minimum": 0,
+            "title": "Total Pages",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size",
+          "total_pages"
+        ],
+        "title": "PaginatedResponse[PastQuestionRead]",
+        "type": "object"
+      },
+      "PastQuestionOption": {
+        "description": "Single multiple-choice option stored inside ``past_questions.options_json``.\n\nAttributes:\n    label (str): Uppercase option letter ``A`` through ``E``.\n    text (str): Option statement text in Markdown/LaTeX.",
+        "properties": {
+          "label": {
+            "pattern": "^[A-E]$",
+            "title": "Label",
+            "type": "string"
+          },
+          "text": {
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "text"
+        ],
+        "title": "PastQuestionOption",
+        "type": "object"
+      },
+      "PastQuestionRead": {
+        "description": "Canonical representation of an extracted past-exam question with topic links.\n\nAttributes:\n    id (UUID): Past question UUID (matches Qdrant ``point_id`` 1:1).\n    exam_id (UUID): Owning exam UUID.\n    document_id (UUID): Source ``past_exam`` document UUID.\n    question_number (str | None): Original booklet question number.\n    question_type (PastQuestionType): ``multiple_choice`` or ``true_false``.\n    stem (str): Complete self-contained question stem.\n    options (list[PastQuestionOption]): Ordered options (empty for ``true_false``).\n    correct_answer (str | None): Official answer (``A``-``E``, ``TRUE``, ``FALSE``, or\n        ``None``).\n    board (str | None): Examination board (e.g., ``FGV``, ``Cebraspe``).\n    exam_year (int | None): Exam administration year.\n    page_number (int | None): 1-based page number where the question starts.\n    has_visual_dependency (bool): Whether the item relies on an external figure/chart.\n    derived_image_keys (list[str]): Storage keys of derived figures extracted from its page.\n    is_active (bool): Whether this item is eligible for few-shot retrieval.\n    topic_ids (list[UUID]): Linked syllabus topic UUIDs.\n    created_at (datetime): Creation timestamp in UTC.\n    updated_at (datetime): Last update timestamp in UTC.",
+        "properties": {
+          "board": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Board"
+          },
+          "correct_answer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correct Answer"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "derived_image_keys": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Derived Image Keys",
+            "type": "array"
+          },
+          "document_id": {
+            "format": "uuid",
+            "title": "Document Id",
+            "type": "string"
+          },
+          "exam_id": {
+            "format": "uuid",
+            "title": "Exam Id",
+            "type": "string"
+          },
+          "exam_year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exam Year"
+          },
+          "has_visual_dependency": {
+            "title": "Has Visual Dependency",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_active": {
+            "title": "Is Active",
+            "type": "boolean"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/PastQuestionOption"
+            },
+            "title": "Options",
+            "type": "array"
+          },
+          "page_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Number"
+          },
+          "question_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question Number"
+          },
+          "question_type": {
+            "enum": [
+              "multiple_choice",
+              "true_false"
+            ],
+            "title": "Question Type",
+            "type": "string"
+          },
+          "stem": {
+            "title": "Stem",
+            "type": "string"
+          },
+          "topic_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Topic Ids",
+            "type": "array"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "exam_id",
+          "document_id",
+          "question_number",
+          "question_type",
+          "stem",
+          "options",
+          "correct_answer",
+          "board",
+          "exam_year",
+          "page_number",
+          "has_visual_dependency",
+          "derived_image_keys",
+          "is_active",
+          "topic_ids",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "PastQuestionRead",
+        "type": "object"
+      },
+      "PastQuestionUpdate": {
+        "description": "Partial curation payload updating a past-exam question and syncing Qdrant.\n\nAttributes:\n    stem (str | None): Updated question stem.\n    options (list[PastQuestionOption] | None): Updated multiple-choice options.\n    correct_answer (str | None): Updated answer (``A``-``E``, ``TRUE``, ``FALSE``, or ``None``).\n    topic_ids (list[UUID] | None): Complete replacement list of linked syllabus topic UUIDs.\n    has_visual_dependency (bool | None): Updated visual dependency flag.\n    is_active (bool | None): Active curation toggle controlling few-shot eligibility.\n    board (str | None): Updated examination board label.\n    exam_year (int | None): Updated exam year (``1990..2100``).",
+        "properties": {
+          "board": {
+            "anyOf": [
+              {
+                "maxLength": 150,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Board"
+          },
+          "correct_answer": {
+            "anyOf": [
+              {
+                "pattern": "^([A-E]|TRUE|FALSE)$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correct Answer"
+          },
+          "exam_year": {
+            "anyOf": [
+              {
+                "maximum": 2100,
+                "minimum": 1990,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exam Year"
+          },
+          "has_visual_dependency": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Has Visual Dependency"
+          },
+          "is_active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Active"
+          },
+          "options": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/PastQuestionOption"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Options"
+          },
+          "stem": {
+            "anyOf": [
+              {
+                "minLength": 10,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stem"
+          },
+          "topic_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topic Ids"
+          }
+        },
+        "title": "PastQuestionUpdate",
+        "type": "object"
+      },
       "ProblemDetail": {
         "description": "Canonical RFC 9457 error response body emitted by all API error handlers.\n\nAttributes:\n    type (str): Stable URI identifying the problem type.\n    title (str): Short human-readable summary of the error class.\n    status (int): HTTP status code mirrored in the response header.\n    detail (str): Specific explanation of this occurrence.\n    error_code (str): Machine-readable snake_case domain error identifier.\n    instance (str): Request path where the error occurred.\n    request_id (str | None): Correlation UUID attached to the request context.\n    meta (dict[str, Any]): Optional structured metadata (e.g., ``uncovered_topic_ids``).",
         "properties": {
@@ -3351,6 +3667,391 @@
         "summary": "Clear extracted artifacts and re-enqueue document ingestion",
         "tags": [
           "documents"
+        ]
+      }
+    },
+    "/api/v1/exams/{exam_id}/past-questions": {
+      "get": {
+        "description": "Return a paginated, filterable list of extracted past-exam questions for ``exam_id``.\n\nArgs:\n    exam_id (UUID): Owning exam UUID.\n    owner_id (CurrentUserId): Resolved local or authenticated owner UUID.\n    session (DbSession): Request-scoped async database session.\n    service (PastQuestionServiceDep): Past-question curation service.\n    document_id (UUID | None, optional): Filter by source document UUID.\n    topic_id (UUID | None, optional): Filter by linked syllabus topic UUID.\n    board (str | None, optional): Filter by examination board name.\n    exam_year (int | None, optional): Filter by exam year (``1990..2100``).\n    is_active (bool | None, optional): Filter by curation active flag.\n    has_visual_dependency (bool | None, optional): Filter by visual dependency flag.\n    q (str | None, optional): Substring search query across question stem/number.\n    page (int, optional): 1-based page number (``>= 1``). Defaults to ``1``.\n    page_size (int, optional): Items per page (``1..100``). Defaults to ``20``.\n\nReturns:\n    PaginatedResponse[PastQuestionRead]: Paginated extracted past-exam questions.",
+        "operationId": "listPastQuestions",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "exam_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Exam Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "document_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Document Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "topic_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Topic Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "board",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Board"
+            }
+          },
+          {
+            "in": "query",
+            "name": "exam_year",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 2100,
+                  "minimum": 1990,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Exam Year"
+            }
+          },
+          {
+            "in": "query",
+            "name": "is_active",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Is Active"
+            }
+          },
+          {
+            "in": "query",
+            "name": "has_visual_dependency",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Has Visual Dependency"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Page Size",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedResponse_PastQuestionRead_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List extracted past-exam questions for curation",
+        "tags": [
+          "past-questions"
+        ]
+      }
+    },
+    "/api/v1/exams/{exam_id}/past-questions/{question_id}": {
+      "delete": {
+        "description": "Delete a past-exam question from PostgreSQL and remove its Qdrant vector point.\n\nArgs:\n    exam_id (UUID): Owning exam UUID.\n    question_id (UUID): Target past question UUID.\n    owner_id (CurrentUserId): Resolved local or authenticated owner UUID.\n    session (DbSession): Request-scoped async database session.\n    service (PastQuestionServiceDep): Past-question curation service.\n\nReturns:\n    Response: Empty ``204 No Content`` response on success.",
+        "operationId": "deletePastQuestion",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "exam_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Exam Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "question_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Question Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete a past-exam question from PostgreSQL and Qdrant",
+        "tags": [
+          "past-questions"
+        ]
+      },
+      "get": {
+        "description": "Return complete metadata, options, topic links, and derived figures for one question.\n\nArgs:\n    exam_id (UUID): Owning exam UUID.\n    question_id (UUID): Target past question UUID.\n    owner_id (CurrentUserId): Resolved local or authenticated owner UUID.\n    session (DbSession): Request-scoped async database session.\n    service (PastQuestionServiceDep): Past-question curation service.\n\nReturns:\n    PastQuestionRead: Complete past-exam question payload.",
+        "operationId": "getPastQuestion",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "exam_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Exam Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "question_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Question Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PastQuestionRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get full detail of an extracted past-exam question",
+        "tags": [
+          "past-questions"
+        ]
+      },
+      "patch": {
+        "description": "Apply partial curation edits and propagate changes immediately to Qdrant.\n\nArgs:\n    exam_id (UUID): Owning exam UUID.\n    question_id (UUID): Target past question UUID.\n    payload (PastQuestionUpdate): Partial curation payload (stem, options, answer, toggle).\n    owner_id (CurrentUserId): Resolved local or authenticated owner UUID.\n    session (DbSession): Request-scoped async database session.\n    service (PastQuestionServiceDep): Past-question curation service.\n\nReturns:\n    PastQuestionRead: Updated past-exam question record.",
+        "operationId": "updatePastQuestion",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "exam_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Exam Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "question_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Question Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PastQuestionUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PastQuestionRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Curate a past-exam question and synchronize Qdrant immediately",
+        "tags": [
+          "past-questions"
         ]
       }
     },
