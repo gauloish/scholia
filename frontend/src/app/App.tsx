@@ -1,86 +1,165 @@
-import { resolveApiBaseUrl } from "@/api/client";
-import { getHealthOptions } from "@/api/generated/@tanstack/react-query.gen";
-import { client } from "@/api/generated/client.gen";
+import { configureApiClient } from "@/api/client";
+import { AppShell } from "@/components/layout/AppShell";
+import { JobProgressProvider } from "@/components/shared/JobProgressContext";
 import { Button } from "@/components/ui/button";
-import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
-import { BookOpen, RefreshCw } from "lucide-react";
-import { useState } from "react";
+import { Card, CardContent } from "@/components/ui/card";
+import { ExamOverviewPage } from "@/features/exams/ExamOverviewPage";
+import { ExamsDashboardPage } from "@/features/exams/ExamsDashboardPage";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { ArrowLeft, Construction } from "lucide-react";
+import { type JSX, useState } from "react";
+import { BrowserRouter, Link, Route, Routes, useParams } from "react-router";
 
-client.setConfig({
-  baseUrl: resolveApiBaseUrl(),
-});
+configureApiClient();
+
+interface UpcomingRoutePlaceholderProps {
+  title: string;
+  description: string;
+  plannedPr: string;
+}
 
 /**
- * Render the bootstrap status card querying ``GET /api/v1/health`` via generated TanStack Query options.
+ * Clean placeholder screen for M4 routes scheduled in PR-15 through PR-17.
  *
- * @returns {JSX.Element} Interactive health overview verifying the Backend-to-Frontend OpenAPI contract.
+ * @param {UpcomingRoutePlaceholderProps} props - Screen title, purpose, and target PR label.
+ * @returns {JSX.Element} Informative placeholder card preserving in-app navigation.
  */
-export function SystemStatusCard() {
-  const { data, isLoading, isError, refetch } = useQuery(getHealthOptions());
+function UpcomingRoutePlaceholder({
+  title,
+  description,
+  plannedPr,
+}: UpcomingRoutePlaceholderProps): JSX.Element {
+  const { examId } = useParams<{ examId?: string }>();
+  const backTarget = examId ? `/exams/${examId}` : "/";
 
   return (
-    <section
-      aria-label="Status do sistema"
-      className="mx-auto max-w-xl rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
-    >
-      <div className="flex items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-slate-900 text-white">
-            <BookOpen className="h-5 w-5" />
-          </div>
-          <div>
-            <h1 className="text-lg font-semibold text-slate-900">Scholia</h1>
-            <p className="text-sm text-slate-500">
-              Preparação agêntica com escólios bibliográficos verificáveis
-            </p>
-          </div>
+    <Card className="mx-auto max-w-xl">
+      <CardContent className="space-y-4 p-8 text-center">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-700">
+          <Construction className="h-6 w-6" />
         </div>
-        <Button type="button" variant="outline" size="sm" onClick={() => void refetch()}>
-          <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
-          Atualizar
-        </Button>
-      </div>
-
-      <div className="mt-5 rounded-lg bg-slate-50 p-4 text-sm">
-        {isLoading && <p className="text-slate-600">Verificando conectividade com a API...</p>}
-        {isError && (
-          <p className="font-medium text-red-700">
-            API indisponível em {resolveApiBaseUrl()}. Verifique o Docker Compose local.
-          </p>
-        )}
-        {data && (
-          <dl className="grid grid-cols-2 gap-3">
-            <div>
-              <dt className="text-xs text-slate-500">Status da API</dt>
-              <dd className="font-medium text-emerald-700">{data.status}</dd>
-            </div>
-            <div>
-              <dt className="text-xs text-slate-500">Versão</dt>
-              <dd className="font-mono text-slate-900">{data.version}</dd>
-            </div>
-            <div>
-              <dt className="text-xs text-slate-500">Ambiente</dt>
-              <dd className="text-slate-900">{data.environment}</dd>
-            </div>
-            <div>
-              <dt className="text-xs text-slate-500">Dependências</dt>
-              <dd className="text-slate-700">
-                DB: {data.checks.database} · Qdrant: {data.checks.qdrant}
-              </dd>
-            </div>
-          </dl>
-        )}
-      </div>
-    </section>
+        <div>
+          <h1 className="text-lg font-semibold text-slate-900">{title}</h1>
+          <p className="mt-1 text-sm text-slate-600">{description}</p>
+          <p className="mt-2 font-mono text-xs text-slate-500">Previsto na {plannedPr} do MVP</p>
+        </div>
+        <Link to={backTarget}>
+          <Button type="button" variant="outline" size="sm">
+            <ArrowLeft className="h-4 w-4" />
+            Voltar
+          </Button>
+        </Link>
+      </CardContent>
+    </Card>
   );
 }
 
 /**
- * Root React application component providing the TanStack Query context.
+ * Canonical React Router v7 route map matching Section 5.1 of
+ * ``docs/specs/04-api-and-frontend-contract.md``.
  *
- * @returns {JSX.Element} Mounted Scholia SPA shell.
+ * Exported separately from {@link App} so Vitest/RTL suites can mount routes inside
+ * ``MemoryRouter`` without touching ``window.history``.
+ *
+ * @returns {JSX.Element} Configured ``Routes`` hierarchy wrapped by {@link AppShell}.
  */
-export function App() {
+export function AppRoutes(): JSX.Element {
+  return (
+    <Routes>
+      <Route element={<AppShell />}>
+        <Route path="/" element={<ExamsDashboardPage />} />
+        <Route path="/exams/:examId" element={<ExamOverviewPage />} />
+        <Route
+          path="/exams/:examId/syllabus"
+          element={
+            <UpcomingRoutePlaceholder
+              title="Editor de Árvore da Ementa"
+              description="Importação de edital com filtro de páginas e edição hierárquica da árvore da ementa."
+              plannedPr="PR-15"
+            />
+          }
+        />
+        <Route
+          path="/exams/:examId/documents"
+          element={
+            <UpcomingRoutePlaceholder
+              title="Acervo de Bibliografia e Provas Antigas"
+              description="Upload multipart com deduplicação, gabarito separado e inspeção de chunks."
+              plannedPr="PR-15"
+            />
+          }
+        />
+        <Route
+          path="/exams/:examId/past-questions"
+          element={
+            <UpcomingRoutePlaceholder
+              title="Curadoria de Provas Antigas"
+              description="Filtros por banca/ano/tópico, edição rápida e controle de questões ativas."
+              plannedPr="PR-15"
+            />
+          }
+        />
+        <Route
+          path="/exams/:examId/simulations/new"
+          element={
+            <UpcomingRoutePlaceholder
+              title="Configurador de Simulado"
+              description="Seletor em árvore com pré-validação bibliográfica e disparo de geração agêntica."
+              plannedPr="PR-16"
+            />
+          }
+        />
+        <Route
+          path="/simulations/:simulationId/take"
+          element={
+            <UpcomingRoutePlaceholder
+              title="Player de Simulado"
+              description="Execução interativa com Markdown/KaTeX, marcação de revisão e autosave."
+              plannedPr="PR-16"
+            />
+          }
+        />
+        <Route
+          path="/simulations/:simulationId/review"
+          element={
+            <UpcomingRoutePlaceholder
+              title="Revisão e Escólios Verificáveis"
+              description="Placar detalhado, explicação alternativa por alternativa e citações literais."
+              plannedPr="PR-16"
+            />
+          }
+        />
+        <Route
+          path="/exams/:examId/analytics"
+          element={
+            <UpcomingRoutePlaceholder
+              title="Desempenho por Tópico da Ementa"
+              description="Árvore de acurácia com rollup hierárquico e destaque de lacunas críticas."
+              plannedPr="PR-17"
+            />
+          }
+        />
+        <Route
+          path="/costs"
+          element={
+            <UpcomingRoutePlaceholder
+              title="Painel de Consumo LLM e Jobs"
+              description="Gasto diário UTC frente ao teto configurado, taxa de cache e inspeção de traces."
+              plannedPr="PR-17"
+            />
+          }
+        />
+      </Route>
+    </Routes>
+  );
+}
+
+/**
+ * Root React application component providing TanStack Query, React Router v7, and global job state.
+ *
+ * @returns {JSX.Element} Mounted Scholia SPA.
+ */
+export function App(): JSX.Element {
   const [queryClient] = useState(
     () =>
       new QueryClient({
@@ -95,9 +174,11 @@ export function App() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <main className="flex min-h-screen items-center justify-center px-4 py-12">
-        <SystemStatusCard />
-      </main>
+      <BrowserRouter>
+        <JobProgressProvider>
+          <AppRoutes />
+        </JobProgressProvider>
+      </BrowserRouter>
     </QueryClientProvider>
   );
 }
