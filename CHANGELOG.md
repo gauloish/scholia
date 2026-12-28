@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.14.0](https://github.com/gauloish/scholia/compare/scholia-v0.13.0...scholia-v0.14.0) (2026-12-28)
+
+
+### Features
+
+* **documents:** add documents hub, multipart upload and chunks modal ([497ad57](https://github.com/gauloish/scholia/commit/497ad579b90002a3e25d281e7bee547bc9ffdd6d))
+* **frontend:** build syllabus tree editor, documents hub and past questions curation ui ([#29](https://github.com/gauloish/scholia/issues/29)) ([1bbc86a](https://github.com/gauloish/scholia/commit/1bbc86ab41a4fa6291612987f990607ddd1f8d46))
+* **past-questions:** add curation ui, wire routes and pr-15 tests ([4567440](https://github.com/gauloish/scholia/commit/45674406130b420180bc897fa15e235ad932b01b))
+* **syllabus:** add syllabus tree utilities and topic editor components ([0ee5585](https://github.com/gauloish/scholia/commit/0ee558524e9bb4165ebbb4547bbfbeddd96e768d))
+
 ## [0.13.0](https://github.com/gauloish/scholia/compare/scholia-v0.12.0...scholia-v0.13.0) (2026-12-28)
 
 
