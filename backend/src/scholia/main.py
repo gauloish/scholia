@@ -19,11 +19,13 @@ from scholia.core.config import AppEnv, Settings, get_settings
 from scholia.core.dependencies import get_app_settings
 from scholia.core.errors import ProblemDetail, register_exception_handlers
 from scholia.core.logging import bind_log_context, clear_log_context, configure_logging
+from scholia.core.storage.protocol import StorageService
 from scholia.db.session import (
     check_database_health,
     create_async_engine_from_settings,
     create_session_factory,
 )
+from scholia.modules.documents.router import router as documents_router
 from scholia.modules.exams.router import router as exams_router
 from scholia.modules.jobs.broker import JobEventBroker
 from scholia.modules.jobs.router import router as jobs_router
@@ -147,7 +149,12 @@ def _build_system_router() -> APIRouter:
     return router
 
 
-def create_app(settings: Settings | None = None, *, enable_db: bool | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None,
+    *,
+    enable_db: bool | None = None,
+    storage_service: StorageService | None = None,
+) -> FastAPI:
     """Build and configure a FastAPI application instance.
 
     Args:
@@ -155,6 +162,9 @@ def create_app(settings: Settings | None = None, *, enable_db: bool | None = Non
             testing and OpenAPI export). Defaults to ``None`` (loads via ``get_settings()``).
         enable_db (bool | None, optional): Whether to initialize the async PostgreSQL engine
             inside the ASGI lifespan. Defaults to ``True`` when ``app_env != "test"``.
+        storage_service (StorageService | None, optional): Explicit ``StorageService`` boundary
+            override (e.g., ``InMemoryStorageService`` in tests). Defaults to ``None`` (lazily
+            initializes ``LocalFilesystemStorage`` on first access).
 
     Returns:
         FastAPI: Fully configured FastAPI instance with CORS, logging, and error handlers.
@@ -199,6 +209,7 @@ def create_app(settings: Settings | None = None, *, enable_db: bool | None = Non
     app.state.settings = resolved_settings
     app.state.db_engine = None
     app.state.session_factory = None
+    app.state.storage_service = storage_service
     app.state.job_event_broker = JobEventBroker(resolved_settings.database_url)
 
     app.add_middleware(RequestContextMiddleware)
@@ -213,6 +224,7 @@ def create_app(settings: Settings | None = None, *, enable_db: bool | None = Non
     app.include_router(_build_system_router(), prefix=resolved_settings.api_v1_prefix)
     app.include_router(exams_router, prefix=resolved_settings.api_v1_prefix)
     app.include_router(syllabus_router, prefix=resolved_settings.api_v1_prefix)
+    app.include_router(documents_router, prefix=resolved_settings.api_v1_prefix)
     app.include_router(jobs_router, prefix=resolved_settings.api_v1_prefix)
 
     return app

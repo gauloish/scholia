@@ -156,6 +156,741 @@
         "title": "AgentExecutionTraceRead",
         "type": "object"
       },
+      "Body_uploadDocument": {
+        "properties": {
+          "allow_vlm_fallback": {
+            "default": true,
+            "title": "Allow Vlm Fallback",
+            "type": "boolean"
+          },
+          "answer_key_file": {
+            "anyOf": [
+              {
+                "contentMediaType": "application/octet-stream",
+                "format": "binary",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answer Key File"
+          },
+          "answer_key_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answer Key Text"
+          },
+          "author": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Author"
+          },
+          "board": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Board"
+          },
+          "doc_type": {
+            "$ref": "#/components/schemas/DocType"
+          },
+          "exam_year": {
+            "anyOf": [
+              {
+                "maximum": 2100,
+                "minimum": 1990,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exam Year"
+          },
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "format": "binary",
+            "title": "File",
+            "type": "string"
+          },
+          "page_range_end": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Range End"
+          },
+          "page_range_start": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Range Start"
+          },
+          "topic_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topic Ids"
+          },
+          "work_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Work Title"
+          }
+        },
+        "required": [
+          "file",
+          "doc_type"
+        ],
+        "title": "Body_uploadDocument",
+        "type": "object"
+      },
+      "DocType": {
+        "description": "Canonical source document types driving specialized ingestion pipelines.",
+        "enum": [
+          "syllabus",
+          "bibliography",
+          "past_exam"
+        ],
+        "title": "DocType",
+        "type": "string"
+      },
+      "DocumentChunkRead": {
+        "description": "Bibliographic chunk representation returned by ``GET .../documents/{id}/chunks``.\n\nAttributes:\n    id (UUID): Unique chunk identifier (mirrored 1:1 with Qdrant ``point_id``).\n    exam_id (UUID): Owning exam UUID.\n    document_id (UUID): Source document UUID.\n    chunk_index (int): Zero-based ordinal index of the chunk within the document.\n    content (str): Clean Markdown/LaTeX chunk text used for scholia grounding.\n    content_hash (str): SHA-256 digest of the normalized chunk text.\n    token_count (int): Estimated token count of the chunk.\n    work_title (str): Work title displayed in citations.\n    author (str | None): Author name if available.\n    chapter (str | None): Chapter heading extracted via TOC/structure.\n    section (str | None): Immediate section heading if available.\n    page_start (int | None): 1-based starting page number.\n    page_end (int | None): 1-based ending page number.\n    is_active (bool): Whether the chunk is active for retrieval and grounding.\n    topic_ids (list[UUID]): Linked syllabus topic UUIDs.\n    created_at (datetime): UTC creation timestamp.",
+        "properties": {
+          "author": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Author"
+          },
+          "chapter": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chapter"
+          },
+          "chunk_index": {
+            "title": "Chunk Index",
+            "type": "integer"
+          },
+          "content": {
+            "title": "Content",
+            "type": "string"
+          },
+          "content_hash": {
+            "title": "Content Hash",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "document_id": {
+            "format": "uuid",
+            "title": "Document Id",
+            "type": "string"
+          },
+          "exam_id": {
+            "format": "uuid",
+            "title": "Exam Id",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_active": {
+            "title": "Is Active",
+            "type": "boolean"
+          },
+          "page_end": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page End"
+          },
+          "page_start": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Start"
+          },
+          "section": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section"
+          },
+          "token_count": {
+            "title": "Token Count",
+            "type": "integer"
+          },
+          "topic_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Topic Ids",
+            "type": "array"
+          },
+          "work_title": {
+            "title": "Work Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "exam_id",
+          "document_id",
+          "chunk_index",
+          "content",
+          "content_hash",
+          "token_count",
+          "work_title",
+          "author",
+          "chapter",
+          "section",
+          "page_start",
+          "page_end",
+          "is_active",
+          "topic_ids",
+          "created_at"
+        ],
+        "title": "DocumentChunkRead",
+        "type": "object"
+      },
+      "DocumentDetail": {
+        "description": "Detailed document view including extracted chunk and past-question counts.\n\nAttributes:\n    chunk_count (int): Total persisted bibliographic chunks extracted from this document.\n    past_question_count (int): Total persisted past-exam questions extracted from this doc.",
+        "properties": {
+          "author": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Author"
+          },
+          "board": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Board"
+          },
+          "chunk_count": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Chunk Count",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "default_topic_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Default Topic Ids",
+            "type": "array"
+          },
+          "doc_type": {
+            "$ref": "#/components/schemas/DocType"
+          },
+          "error_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Message"
+          },
+          "exam_id": {
+            "format": "uuid",
+            "title": "Exam Id",
+            "type": "string"
+          },
+          "exam_year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exam Year"
+          },
+          "has_answer_key": {
+            "title": "Has Answer Key",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "mime_type": {
+            "title": "Mime Type",
+            "type": "string"
+          },
+          "original_filename": {
+            "title": "Original Filename",
+            "type": "string"
+          },
+          "page_range_end": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Range End"
+          },
+          "page_range_start": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Range Start"
+          },
+          "past_question_count": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Past Question Count",
+            "type": "integer"
+          },
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          },
+          "size_bytes": {
+            "title": "Size Bytes",
+            "type": "integer"
+          },
+          "status": {
+            "$ref": "#/components/schemas/DocumentStatus"
+          },
+          "total_pages": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Pages"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "vlm_pages_used": {
+            "title": "Vlm Pages Used",
+            "type": "integer"
+          },
+          "work_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Work Title"
+          }
+        },
+        "required": [
+          "id",
+          "exam_id",
+          "doc_type",
+          "sha256",
+          "original_filename",
+          "mime_type",
+          "size_bytes",
+          "work_title",
+          "author",
+          "board",
+          "exam_year",
+          "page_range_start",
+          "page_range_end",
+          "default_topic_ids",
+          "status",
+          "total_pages",
+          "vlm_pages_used",
+          "error_message",
+          "has_answer_key",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "DocumentDetail",
+        "type": "object"
+      },
+      "DocumentRead": {
+        "description": "Canonical summary representation of a logical document attached to an exam.\n\nAttributes:\n    id (UUID): Logical document identifier.\n    exam_id (UUID): Owning exam UUID.\n    doc_type (DocType): Document class driving the ingestion pipeline.\n    sha256 (str): Lowercase 64-character SHA-256 hash of the primary blob.\n    original_filename (str): Original uploaded filename.\n    mime_type (str): Validated MIME type of the primary stored blob.\n    size_bytes (int): Exact byte size of the primary stored blob.\n    work_title (str | None): Optional title used in bibliographic scholia citations.\n    author (str | None): Optional author or organizer name.\n    board (str | None): Optional examination board (for ``past_exam``).\n    exam_year (int | None): Optional exam year (for ``past_exam``).\n    page_range_start (int | None): Optional 1-based start page filter.\n    page_range_end (int | None): Optional 1-based end page filter.\n    default_topic_ids (list[UUID]): Pre-selected syllabus topic UUIDs linked on upload.\n    status (DocumentStatus): Consolidated ingestion lifecycle status.\n    total_pages (int | None): Total page count detected during parsing.\n    vlm_pages_used (int): Pages processed via selective multimodal VLM fallback.\n    error_message (str | None): Summary of the latest ingestion failure if failed.\n    has_answer_key (bool): Whether an answer key file or text was attached.\n    created_at (datetime): UTC creation timestamp.\n    updated_at (datetime): Last UTC modification timestamp.",
+        "properties": {
+          "author": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Author"
+          },
+          "board": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Board"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "default_topic_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Default Topic Ids",
+            "type": "array"
+          },
+          "doc_type": {
+            "$ref": "#/components/schemas/DocType"
+          },
+          "error_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Message"
+          },
+          "exam_id": {
+            "format": "uuid",
+            "title": "Exam Id",
+            "type": "string"
+          },
+          "exam_year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exam Year"
+          },
+          "has_answer_key": {
+            "title": "Has Answer Key",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "mime_type": {
+            "title": "Mime Type",
+            "type": "string"
+          },
+          "original_filename": {
+            "title": "Original Filename",
+            "type": "string"
+          },
+          "page_range_end": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Range End"
+          },
+          "page_range_start": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Range Start"
+          },
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          },
+          "size_bytes": {
+            "title": "Size Bytes",
+            "type": "integer"
+          },
+          "status": {
+            "$ref": "#/components/schemas/DocumentStatus"
+          },
+          "total_pages": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Pages"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "vlm_pages_used": {
+            "title": "Vlm Pages Used",
+            "type": "integer"
+          },
+          "work_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Work Title"
+          }
+        },
+        "required": [
+          "id",
+          "exam_id",
+          "doc_type",
+          "sha256",
+          "original_filename",
+          "mime_type",
+          "size_bytes",
+          "work_title",
+          "author",
+          "board",
+          "exam_year",
+          "page_range_start",
+          "page_range_end",
+          "default_topic_ids",
+          "status",
+          "total_pages",
+          "vlm_pages_used",
+          "error_message",
+          "has_answer_key",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "DocumentRead",
+        "type": "object"
+      },
+      "DocumentStatus": {
+        "description": "Consolidated document ingestion lifecycle statuses.",
+        "enum": [
+          "pending",
+          "processing",
+          "ready",
+          "failed"
+        ],
+        "title": "DocumentStatus",
+        "type": "string"
+      },
+      "DocumentUpdate": {
+        "description": "Partial metadata update payload for ``PATCH /api/v1/exams/{exam_id}/documents/{doc_id}``.\n\nAttributes:\n    work_title (str | None): Updated or cleared work title for scholia citations.\n    author (str | None): Updated or cleared author name.\n    board (str | None): Updated or cleared examination board.\n    exam_year (int | None): Updated or cleared exam year (``1990..2100``).\n    default_topic_ids (list[UUID] | None): Replacement list of linked syllabus topic UUIDs.",
+        "properties": {
+          "author": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Author"
+          },
+          "board": {
+            "anyOf": [
+              {
+                "maxLength": 150,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Board"
+          },
+          "default_topic_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Topic Ids"
+          },
+          "exam_year": {
+            "anyOf": [
+              {
+                "maximum": 2100,
+                "minimum": 1990,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exam Year"
+          },
+          "work_title": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Work Title"
+          }
+        },
+        "title": "DocumentUpdate",
+        "type": "object"
+      },
+      "DocumentUploadResponse": {
+        "description": "Asynchronous ``202 Accepted`` response returned on document upload and reprocess.\n\nAttributes:\n    document (DocumentRead): Persisted logical document row in ``pending`` status.\n    job (JobRead): Enqueued ``ingest_*`` background job tracking extraction progress.",
+        "properties": {
+          "document": {
+            "$ref": "#/components/schemas/DocumentRead"
+          },
+          "job": {
+            "$ref": "#/components/schemas/JobRead"
+          }
+        },
+        "required": [
+          "document",
+          "job"
+        ],
+        "title": "DocumentUploadResponse",
+        "type": "object"
+      },
       "ExamCoverageSummary": {
         "description": "Bibliographic coverage summary reported on ``GET /api/v1/exams/{exam_id}``.\n\nAttributes:\n    total_topics (int): Total syllabus topic nodes in the exam tree.\n    covered_topics (int): Topics having at least one active bibliography chunk directly\n        or within their descendant subtree.\n    uncovered_topics (int): Topics lacking active bibliography coverage.\n    active_chunk_count (int): Total active bibliographic chunks indexed for the exam.\n    active_past_question_count (int): Total active past-exam questions indexed for the exam.\n    coverage_ratio_pct (Decimal): Percentage of covered syllabus topics (``0.00..100.00``).",
         "properties": {
@@ -1124,6 +1859,86 @@
         "title": "JobType",
         "type": "string"
       },
+      "PaginatedResponse_DocumentChunkRead_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DocumentChunkRead"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "page": {
+            "minimum": 1,
+            "title": "Page",
+            "type": "integer"
+          },
+          "page_size": {
+            "minimum": 1,
+            "title": "Page Size",
+            "type": "integer"
+          },
+          "total": {
+            "minimum": 0,
+            "title": "Total",
+            "type": "integer"
+          },
+          "total_pages": {
+            "minimum": 0,
+            "title": "Total Pages",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size",
+          "total_pages"
+        ],
+        "title": "PaginatedResponse[DocumentChunkRead]",
+        "type": "object"
+      },
+      "PaginatedResponse_DocumentRead_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DocumentRead"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "page": {
+            "minimum": 1,
+            "title": "Page",
+            "type": "integer"
+          },
+          "page_size": {
+            "minimum": 1,
+            "title": "Page Size",
+            "type": "integer"
+          },
+          "total": {
+            "minimum": 0,
+            "title": "Total",
+            "type": "integer"
+          },
+          "total_pages": {
+            "minimum": 0,
+            "title": "Total Pages",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size",
+          "total_pages"
+        ],
+        "title": "PaginatedResponse[DocumentRead]",
+        "type": "object"
+      },
       "PaginatedResponse_ExamListItem_": {
         "properties": {
           "items": {
@@ -1950,6 +2765,569 @@
         "summary": "Partially update exam metadata and scoring defaults",
         "tags": [
           "exams"
+        ]
+      }
+    },
+    "/api/v1/exams/{exam_id}/documents": {
+      "get": {
+        "description": "Return a paginated list of owner-scoped exam documents filterable by type and status.\n\nArgs:\n    exam_id (UUID): Owning exam UUID.\n    owner_id (CurrentUserId): Resolved local or authenticated owner UUID.\n    session (DbSession): Request-scoped async database session.\n    document_service (DocumentServiceDep): Domain document service.\n    doc_type (DocType | None, optional): Filter by document type.\n    doc_status (DocumentStatus | None, optional): Filter by ingestion status (query ``status``).\n    page (int, optional): 1-based page number (``>= 1``). Defaults to ``1``.\n    page_size (int, optional): Items per page (``1..100``). Defaults to ``20``.\n\nReturns:\n    PaginatedResponse[DocumentRead]: Paginated list of exam documents.",
+        "operationId": "listDocuments",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "exam_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Exam Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "doc_type",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/DocType"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Doc Type"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/DocumentStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Page Size",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedResponse_DocumentRead_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List documents attached to an exam",
+        "tags": [
+          "documents"
+        ]
+      },
+      "post": {
+        "description": "Validate a multipart upload, persist CAS blobs with 2-level dedup, and enqueue ingestion.\n\nArgs:\n    exam_id (UUID): Target exam UUID.\n    owner_id (CurrentUserId): Resolved local or authenticated owner UUID.\n    session (DbSession): Request-scoped async database session.\n    document_service (DocumentServiceDep): Domain document service.\n    settings (AppSettingsDep): Runtime settings providing upload size limits and retry caps.\n    file (UploadFile): Primary uploaded file (PDF, Markdown, or plain text).\n    doc_type (DocType): Logical document type (``syllabus``, ``bibliography``, ``past_exam``).\n    work_title (str | None, optional): Optional title used in bibliographic citations.\n    author (str | None, optional): Optional author or organizer name.\n    board (str | None, optional): Optional examination board (for ``past_exam``).\n    exam_year (int | None, optional): Optional exam year (``1990..2100``).\n    page_range_start (int | None, optional): Optional 1-based inclusive start page.\n    page_range_end (int | None, optional): Optional 1-based inclusive end page.\n    topic_ids (list[str] | None, optional): Optional topic UUIDs (JSON array, CSV, or repeated).\n    answer_key_file (UploadFile | None, optional): Optional separate answer-key file\n        (PDF, Markdown, plain text, or CSV).\n    answer_key_text (str | None, optional): Optional pasted answer-key text.\n    allow_vlm_fallback (bool, optional): Whether selective VLM fallback is enabled.\n        Defaults to ``True``.\n\nReturns:\n    DocumentUploadResponse: Created ``document`` record and enqueued ``ingest_*`` ``job``.",
+        "operationId": "uploadDocument",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "exam_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Exam Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_uploadDocument"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentUploadResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Unsupported Media Type"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Upload a syllabus, bibliography, or past exam document for async ingestion",
+        "tags": [
+          "documents"
+        ]
+      }
+    },
+    "/api/v1/exams/{exam_id}/documents/{document_id}": {
+      "delete": {
+        "description": "Delete a logical document and remove any orphaned physical CAS blobs post-commit.\n\nArgs:\n    exam_id (UUID): Owning exam UUID.\n    document_id (UUID): Target document UUID.\n    owner_id (CurrentUserId): Resolved local or authenticated owner UUID.\n    session (DbSession): Request-scoped async database session.\n    document_service (DocumentServiceDep): Domain document service.\n\nReturns:\n    Response: Empty ``204 No Content`` response on success.",
+        "operationId": "deleteDocument",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "exam_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Exam Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "document_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Document Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete a document and garbage-collect unreferenced CAS blobs",
+        "tags": [
+          "documents"
+        ]
+      },
+      "get": {
+        "description": "Return full document details alongside persisted chunk and past-question counts.\n\nArgs:\n    exam_id (UUID): Owning exam UUID.\n    document_id (UUID): Target document UUID.\n    owner_id (CurrentUserId): Resolved local or authenticated owner UUID.\n    session (DbSession): Request-scoped async database session.\n    document_service (DocumentServiceDep): Domain document service.\n\nReturns:\n    DocumentDetail: Document record enriched with extraction counts.",
+        "operationId": "getDocument",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "exam_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Exam Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "document_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Document Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get document details and extraction metrics",
+        "tags": [
+          "documents"
+        ]
+      },
+      "patch": {
+        "description": "Apply partial updates to document metadata and pre-selected syllabus topics.\n\nArgs:\n    exam_id (UUID): Owning exam UUID.\n    document_id (UUID): Target document UUID.\n    payload (DocumentUpdate): Partial metadata update payload.\n    owner_id (CurrentUserId): Resolved local or authenticated owner UUID.\n    session (DbSession): Request-scoped async database session.\n    document_service (DocumentServiceDep): Domain document service.\n\nReturns:\n    DocumentRead: Updated document record.",
+        "operationId": "updateDocument",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "exam_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Exam Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "document_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Document Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DocumentUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Update document bibliographic metadata or default syllabus topics",
+        "tags": [
+          "documents"
+        ]
+      }
+    },
+    "/api/v1/exams/{exam_id}/documents/{document_id}/chunks": {
+      "get": {
+        "description": "Return paginated bibliographic chunks with scholia metadata and linked topic IDs.\n\nArgs:\n    exam_id (UUID): Owning exam UUID.\n    document_id (UUID): Target document UUID.\n    owner_id (CurrentUserId): Resolved local or authenticated owner UUID.\n    session (DbSession): Request-scoped async database session.\n    document_service (DocumentServiceDep): Domain document service.\n    page (int, optional): 1-based page number (``>= 1``). Defaults to ``1``.\n    page_size (int, optional): Items per page (``1..100``). Defaults to ``20``.\n\nReturns:\n    PaginatedResponse[DocumentChunkRead]: Paginated chunks ordered by ``chunk_index``.",
+        "operationId": "listDocumentChunks",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "exam_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Exam Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "document_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Document Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Page Size",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedResponse_DocumentChunkRead_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List persisted bibliographic chunks for a document",
+        "tags": [
+          "documents"
+        ]
+      }
+    },
+    "/api/v1/exams/{exam_id}/documents/{document_id}/reprocess": {
+      "post": {
+        "description": "Purge prior chunks/past questions for a document and enqueue a fresh ingestion job.\n\nArgs:\n    exam_id (UUID): Owning exam UUID.\n    document_id (UUID): Target document UUID.\n    owner_id (CurrentUserId): Resolved local or authenticated owner UUID.\n    session (DbSession): Request-scoped async database session.\n    document_service (DocumentServiceDep): Domain document service.\n    settings (AppSettingsDep): Runtime settings providing default job retry limits.\n    allow_vlm_fallback (bool, optional): Whether selective VLM fallback is permitted.\n        Defaults to ``True``.\n\nReturns:\n    DocumentUploadResponse: Reset ``document`` record and newly enqueued ``job``.",
+        "operationId": "reprocessDocument",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "exam_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Exam Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "document_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Document Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "allow_vlm_fallback",
+            "required": false,
+            "schema": {
+              "default": true,
+              "title": "Allow Vlm Fallback",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentUploadResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Clear extracted artifacts and re-enqueue document ingestion",
+        "tags": [
+          "documents"
         ]
       }
     },

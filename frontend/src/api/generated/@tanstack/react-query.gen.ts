@@ -7,6 +7,13 @@ import {
   deleteExam,
   getExam,
   updateExam,
+  listDocuments,
+  uploadDocument,
+  deleteDocument,
+  getDocument,
+  updateDocument,
+  listDocumentChunks,
+  reprocessDocument,
   getSyllabusTree,
   reorderSyllabusTopics,
   createSyllabusTopic,
@@ -39,6 +46,25 @@ import type {
   UpdateExamData,
   UpdateExamError,
   UpdateExamResponse,
+  ListDocumentsData,
+  ListDocumentsError,
+  ListDocumentsResponse,
+  UploadDocumentData,
+  UploadDocumentError,
+  UploadDocumentResponse,
+  DeleteDocumentData,
+  DeleteDocumentError,
+  DeleteDocumentResponse,
+  GetDocumentData,
+  UpdateDocumentData,
+  UpdateDocumentError,
+  UpdateDocumentResponse,
+  ListDocumentChunksData,
+  ListDocumentChunksError,
+  ListDocumentChunksResponse,
+  ReprocessDocumentData,
+  ReprocessDocumentError,
+  ReprocessDocumentResponse,
   GetSyllabusTreeData,
   ReorderSyllabusTopicsData,
   ReorderSyllabusTopicsError,
@@ -272,6 +298,251 @@ export const updateExamMutation = (options?: Partial<Options<UpdateExamData>>) =
   > = {
     mutationFn: async (localOptions) => {
       const { data } = await updateExam({
+        ...options,
+        ...localOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listDocumentsQueryKey = (options: Options<ListDocumentsData>) =>
+  createQueryKey("listDocuments", options);
+
+export const listDocumentsOptions = (options: Options<ListDocumentsData>) => {
+  return queryOptions({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listDocuments({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listDocumentsQueryKey(options),
+  });
+};
+
+export const listDocumentsInfiniteQueryKey = (
+  options: Options<ListDocumentsData>,
+): QueryKey<Options<ListDocumentsData>> => createQueryKey("listDocuments", options, true);
+
+export const listDocumentsInfiniteOptions = (options: Options<ListDocumentsData>) => {
+  return infiniteQueryOptions<
+    ListDocumentsResponse,
+    ListDocumentsError,
+    InfiniteData<ListDocumentsResponse>,
+    QueryKey<Options<ListDocumentsData>>,
+    number | Pick<QueryKey<Options<ListDocumentsData>>[0], "body" | "headers" | "path" | "query">
+  >(
+    // @ts-ignore
+    {
+      queryFn: async ({ pageParam, queryKey, signal }) => {
+        // @ts-ignore
+        const page: Pick<
+          QueryKey<Options<ListDocumentsData>>[0],
+          "body" | "headers" | "path" | "query"
+        > =
+          typeof pageParam === "object"
+            ? pageParam
+            : {
+                query: {
+                  page: pageParam,
+                },
+              };
+        const params = createInfiniteParams(queryKey, page);
+        const { data } = await listDocuments({
+          ...options,
+          ...params,
+          signal,
+          throwOnError: true,
+        });
+        return data;
+      },
+      queryKey: listDocumentsInfiniteQueryKey(options),
+    },
+  );
+};
+
+export const uploadDocumentQueryKey = (options: Options<UploadDocumentData>) =>
+  createQueryKey("uploadDocument", options);
+
+export const uploadDocumentOptions = (options: Options<UploadDocumentData>) => {
+  return queryOptions({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await uploadDocument({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: uploadDocumentQueryKey(options),
+  });
+};
+
+export const uploadDocumentMutation = (options?: Partial<Options<UploadDocumentData>>) => {
+  const mutationOptions: UseMutationOptions<
+    UploadDocumentResponse,
+    UploadDocumentError,
+    Options<UploadDocumentData>
+  > = {
+    mutationFn: async (localOptions) => {
+      const { data } = await uploadDocument({
+        ...options,
+        ...localOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const deleteDocumentMutation = (options?: Partial<Options<DeleteDocumentData>>) => {
+  const mutationOptions: UseMutationOptions<
+    DeleteDocumentResponse,
+    DeleteDocumentError,
+    Options<DeleteDocumentData>
+  > = {
+    mutationFn: async (localOptions) => {
+      const { data } = await deleteDocument({
+        ...options,
+        ...localOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getDocumentQueryKey = (options: Options<GetDocumentData>) =>
+  createQueryKey("getDocument", options);
+
+export const getDocumentOptions = (options: Options<GetDocumentData>) => {
+  return queryOptions({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getDocument({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getDocumentQueryKey(options),
+  });
+};
+
+export const updateDocumentMutation = (options?: Partial<Options<UpdateDocumentData>>) => {
+  const mutationOptions: UseMutationOptions<
+    UpdateDocumentResponse,
+    UpdateDocumentError,
+    Options<UpdateDocumentData>
+  > = {
+    mutationFn: async (localOptions) => {
+      const { data } = await updateDocument({
+        ...options,
+        ...localOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listDocumentChunksQueryKey = (options: Options<ListDocumentChunksData>) =>
+  createQueryKey("listDocumentChunks", options);
+
+export const listDocumentChunksOptions = (options: Options<ListDocumentChunksData>) => {
+  return queryOptions({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listDocumentChunks({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listDocumentChunksQueryKey(options),
+  });
+};
+
+export const listDocumentChunksInfiniteQueryKey = (
+  options: Options<ListDocumentChunksData>,
+): QueryKey<Options<ListDocumentChunksData>> => createQueryKey("listDocumentChunks", options, true);
+
+export const listDocumentChunksInfiniteOptions = (options: Options<ListDocumentChunksData>) => {
+  return infiniteQueryOptions<
+    ListDocumentChunksResponse,
+    ListDocumentChunksError,
+    InfiniteData<ListDocumentChunksResponse>,
+    QueryKey<Options<ListDocumentChunksData>>,
+    | number
+    | Pick<QueryKey<Options<ListDocumentChunksData>>[0], "body" | "headers" | "path" | "query">
+  >(
+    // @ts-ignore
+    {
+      queryFn: async ({ pageParam, queryKey, signal }) => {
+        // @ts-ignore
+        const page: Pick<
+          QueryKey<Options<ListDocumentChunksData>>[0],
+          "body" | "headers" | "path" | "query"
+        > =
+          typeof pageParam === "object"
+            ? pageParam
+            : {
+                query: {
+                  page: pageParam,
+                },
+              };
+        const params = createInfiniteParams(queryKey, page);
+        const { data } = await listDocumentChunks({
+          ...options,
+          ...params,
+          signal,
+          throwOnError: true,
+        });
+        return data;
+      },
+      queryKey: listDocumentChunksInfiniteQueryKey(options),
+    },
+  );
+};
+
+export const reprocessDocumentQueryKey = (options: Options<ReprocessDocumentData>) =>
+  createQueryKey("reprocessDocument", options);
+
+export const reprocessDocumentOptions = (options: Options<ReprocessDocumentData>) => {
+  return queryOptions({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await reprocessDocument({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: reprocessDocumentQueryKey(options),
+  });
+};
+
+export const reprocessDocumentMutation = (options?: Partial<Options<ReprocessDocumentData>>) => {
+  const mutationOptions: UseMutationOptions<
+    ReprocessDocumentResponse,
+    ReprocessDocumentError,
+    Options<ReprocessDocumentData>
+  > = {
+    mutationFn: async (localOptions) => {
+      const { data } = await reprocessDocument({
         ...options,
         ...localOptions,
         throwOnError: true,

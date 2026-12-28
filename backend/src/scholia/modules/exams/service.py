@@ -8,6 +8,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from scholia.core.errors import ResourceNotFoundError
 from scholia.core.schemas import PaginatedResponse
+from scholia.core.storage.protocol import StorageService
+from scholia.modules.documents.repository import DocumentRepository, collect_orphan_stored_files
 from scholia.modules.exams.repository import ExamRepository
 from scholia.modules.exams.schemas import (
     ExamCreate,
@@ -22,14 +24,26 @@ from scholia.modules.exams.schemas import (
 class ExamService:
     """Application service coordinating exam CRUD, owner isolation, and summary projections."""
 
-    def __init__(self, repository: ExamRepository | None = None) -> None:
+    def __init__(
+        self,
+        repository: ExamRepository | None = None,
+        *,
+        document_repository: DocumentRepository | None = None,
+        storage: StorageService | None = None,
+    ) -> None:
         """Initialize the exam service.
 
         Args:
             repository (ExamRepository | None, optional): Repository override for unit tests.
                 Defaults to a fresh ``ExamRepository``.
+            document_repository (DocumentRepository | None, optional): Optional document
+                repository used to collect blob references for safe GC upon exam deletion.
+            storage (StorageService | None, optional): Optional object storage boundary used to
+                remove orphaned physical blobs and derived directories post-commit.
         """
         self._repository = repository if repository is not None else ExamRepository()
+        self._document_repository = document_repository
+        self._storage = storage
 
     async def list_exams(
         self,
@@ -183,5 +197,24 @@ class ExamService:
         if exam is None:
             raise ResourceNotFoundError(f"Exam '{exam_id}' was not found.")
 
+        doc_ids: list[UUID] = []
+        candidate_file_ids: list[UUID] = []
+        if self._document_repository is not None:
+            doc_ids, candidate_file_ids = await self._document_repository.list_exam_blob_references(
+                session,
+                exam_id=exam.id,
+            )
+
         await self._repository.delete_exam(session, exam=exam)
+        orphan_storage_keys = (
+            await collect_orphan_stored_files(session, candidate_file_ids)
+            if candidate_file_ids
+            else []
+        )
         await session.commit()
+
+        if self._storage is not None:
+            for storage_key in orphan_storage_keys:
+                await self._storage.delete(storage_key)
+            for doc_id in doc_ids:
+                await self._storage.delete_derived_dir(doc_id)
