@@ -24,8 +24,10 @@ from scholia.db.session import (
     create_async_engine_from_settings,
     create_session_factory,
 )
+from scholia.modules.exams.router import router as exams_router
 from scholia.modules.jobs.broker import JobEventBroker
 from scholia.modules.jobs.router import router as jobs_router
+from scholia.modules.syllabus.router import router as syllabus_router
 
 ComponentHealth = Literal["ok", "not_configured", "degraded", "error"]
 
@@ -209,6 +211,8 @@ def create_app(settings: Settings | None = None, *, enable_db: bool | None = Non
     )
     register_exception_handlers(app)
     app.include_router(_build_system_router(), prefix=resolved_settings.api_v1_prefix)
+    app.include_router(exams_router, prefix=resolved_settings.api_v1_prefix)
+    app.include_router(syllabus_router, prefix=resolved_settings.api_v1_prefix)
     app.include_router(jobs_router, prefix=resolved_settings.api_v1_prefix)
 
     return app

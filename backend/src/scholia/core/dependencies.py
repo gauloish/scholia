@@ -6,8 +6,10 @@ from fastapi import Request
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from scholia.core.config import Settings, get_settings
+from scholia.modules.exams.service import ExamService
 from scholia.modules.jobs.broker import JobEventBroker
 from scholia.modules.jobs.service import JobService
+from scholia.modules.syllabus.service import SyllabusService
 
 
 def get_app_settings(request: Request) -> Settings:
@@ -70,3 +72,21 @@ def get_job_service() -> JobService:
         JobService: Stateless job orchestration service backed by ``JobRepository``.
     """
     return JobService()
+
+
+def get_exam_service() -> ExamService:
+    """Instantiate the default ``ExamService`` dependency for FastAPI exam endpoints.
+
+    Returns:
+        ExamService: Stateless exam CRUD and coverage service backed by ``ExamRepository``.
+    """
+    return ExamService()
+
+
+def get_syllabus_service() -> SyllabusService:
+    """Instantiate the default ``SyllabusService`` dependency for FastAPI syllabus endpoints.
+
+    Returns:
+        SyllabusService: Stateless hierarchical syllabus service backed by PostgreSQL repos.
+    """
+    return SyllabusService()
