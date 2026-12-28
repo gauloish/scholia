@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.9.0](https://github.com/gauloish/scholia/compare/scholia-v0.8.0...scholia-v0.9.0) (2026-12-28)
+
+
+### Features
+
+* **ai:** implement v1 prompts and syllabus/past-question extractors ([c81975a](https://github.com/gauloish/scholia/commit/c81975a79bdccdd7615276687f50817500e631de))
+* **ingestion:** add chunker, answer key parser and exam segmenter ([0d2fd4e](https://github.com/gauloish/scholia/commit/0d2fd4e13b318bf6b3d3411105037a722a81866e))
+* **ingestion:** implement ingestion pipelines and past-questions api ([453bead](https://github.com/gauloish/scholia/commit/453bead8797083d48e7f176ab3fed301945a5e47))
+* **ingestion:** implement syllabus, bibliography and past-exam ingestion pipelines ([#19](https://github.com/gauloish/scholia/issues/19)) ([cf0cb13](https://github.com/gauloish/scholia/commit/cf0cb133b8e48a0ca11d7e8cb3da296b54ebb15a))
+
 ## [0.8.0](https://github.com/gauloish/scholia/compare/scholia-v0.7.0...scholia-v0.8.0) (2026-12-28)
 
 
