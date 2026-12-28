@@ -1,10 +1,17 @@
-import { ApiProblemError, resolveApiBaseUrl, toApiProblemError } from "@/api/client";
+import {
+  ApiProblemError,
+  configureApiClient,
+  formatApiErrorMessage,
+  resolveApiBaseUrl,
+  toApiProblemError,
+} from "@/api/client";
 import { describe, expect, it } from "vitest";
 
 describe("api client utilities", () => {
-  it("normalizes trailing slashes from API base URL", () => {
+  it("normalizes trailing slashes from API base URL and configures client", () => {
     expect(resolveApiBaseUrl("http://localhost:8000///")).toBe("http://localhost:8000");
     expect(resolveApiBaseUrl()).toBe("http://localhost:8000");
+    expect(configureApiClient("http://localhost:8000/")).toBe("http://localhost:8000");
   });
 
   it("parses canonical RFC 9457 payloads into ApiProblemError", () => {
@@ -24,6 +31,8 @@ describe("api client utilities", () => {
     expect(error.errorCode).toBe("insufficient_bibliography");
     expect(error.requestId).toBe("req-42");
     expect(error.meta).toEqual({ uncovered_topic_ids: ["topic-1"] });
+    expect(toApiProblemError(error)).toBe(error);
+    expect(formatApiErrorMessage(error)).toContain("bibliografia indexada");
   });
 
   it("falls back cleanly for unknown non-RFC9457 error objects", () => {
@@ -31,5 +40,6 @@ describe("api client utilities", () => {
     expect(error.status).toBe(503);
     expect(error.errorCode).toBe("unexpected_client_error");
     expect(error.requestId).toBeNull();
+    expect(formatApiErrorMessage(error)).toContain("Não foi possível comunicar-se");
   });
 });
