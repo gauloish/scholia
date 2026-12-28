@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.10.0](https://github.com/gauloish/scholia/compare/scholia-v0.9.0...scholia-v0.10.0) (2026-12-28)
+
+
+### Features
+
+* **agents:** implement question generator and critic with v1 prompts ([996c62b](https://github.com/gauloish/scholia/commit/996c62bbdfa9f92264a53724b8319974ec27dc6b))
+* **agents:** implement question generator, critic workflow and programmatic validator ([#21](https://github.com/gauloish/scholia/issues/21)) ([ca0c60c](https://github.com/gauloish/scholia/commit/ca0c60ca5d864201f855a81af3baccd4c9d0e943))
+* **workflows:** add programmatic validator and generation workflow ([6dbf960](https://github.com/gauloish/scholia/commit/6dbf960c5e731f035d6305e4c706b663d06398e9))
+
 ## [0.9.0](https://github.com/gauloish/scholia/compare/scholia-v0.8.0...scholia-v0.9.0) (2026-12-28)
 
 
