@@ -1,8 +1,8 @@
 import { configureApiClient } from "@/api/client";
 import { AppShell } from "@/components/layout/AppShell";
 import { JobProgressProvider } from "@/components/shared/JobProgressContext";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { ExamAnalyticsPage } from "@/features/analytics/ExamAnalyticsPage";
+import { CostsAndJobsPage } from "@/features/costs/CostsAndJobsPage";
 import { DocumentsPage } from "@/features/documents/DocumentsPage";
 import { ExamOverviewPage } from "@/features/exams/ExamOverviewPage";
 import { ExamsDashboardPage } from "@/features/exams/ExamsDashboardPage";
@@ -12,53 +12,10 @@ import { SimulationPlayerPage } from "@/features/simulations/SimulationPlayerPag
 import { SimulationReviewPage } from "@/features/simulations/SimulationReviewPage";
 import { SyllabusPage } from "@/features/syllabus/SyllabusPage";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { ArrowLeft, Construction } from "lucide-react";
 import { type JSX, useState } from "react";
-import { BrowserRouter, Link, Route, Routes, useParams } from "react-router";
+import { BrowserRouter, Route, Routes } from "react-router";
 
 configureApiClient();
-
-interface UpcomingRoutePlaceholderProps {
-  title: string;
-  description: string;
-  plannedPr: string;
-}
-
-/**
- * Clean placeholder screen for M4 routes scheduled in PR-15 through PR-17.
- *
- * @param {UpcomingRoutePlaceholderProps} props - Screen title, purpose, and target PR label.
- * @returns {JSX.Element} Informative placeholder card preserving in-app navigation.
- */
-function UpcomingRoutePlaceholder({
-  title,
-  description,
-  plannedPr,
-}: UpcomingRoutePlaceholderProps): JSX.Element {
-  const { examId } = useParams<{ examId?: string }>();
-  const backTarget = examId ? `/exams/${examId}` : "/";
-
-  return (
-    <Card className="mx-auto max-w-xl">
-      <CardContent className="space-y-4 p-8 text-center">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-700">
-          <Construction className="h-6 w-6" />
-        </div>
-        <div>
-          <h1 className="text-lg font-semibold text-slate-900">{title}</h1>
-          <p className="mt-1 text-sm text-slate-600">{description}</p>
-          <p className="mt-2 font-mono text-xs text-slate-500">Previsto na {plannedPr} do MVP</p>
-        </div>
-        <Link to={backTarget}>
-          <Button type="button" variant="outline" size="sm">
-            <ArrowLeft className="h-4 w-4" />
-            Voltar
-          </Button>
-        </Link>
-      </CardContent>
-    </Card>
-  );
-}
 
 /**
  * Canonical React Router v7 route map matching Section 5.1 of
@@ -81,26 +38,8 @@ export function AppRoutes(): JSX.Element {
         <Route path="/exams/:examId/simulations/new" element={<SimulationConfiguratorPage />} />
         <Route path="/simulations/:simulationId/take" element={<SimulationPlayerPage />} />
         <Route path="/simulations/:simulationId/review" element={<SimulationReviewPage />} />
-        <Route
-          path="/exams/:examId/analytics"
-          element={
-            <UpcomingRoutePlaceholder
-              title="Desempenho por Tópico da Ementa"
-              description="Árvore de acurácia com rollup hierárquico e destaque de lacunas críticas."
-              plannedPr="PR-17"
-            />
-          }
-        />
-        <Route
-          path="/costs"
-          element={
-            <UpcomingRoutePlaceholder
-              title="Painel de Consumo LLM e Jobs"
-              description="Gasto diário UTC frente ao teto configurado, taxa de cache e inspeção de traces."
-              plannedPr="PR-17"
-            />
-          }
-        />
+        <Route path="/exams/:examId/analytics" element={<ExamAnalyticsPage />} />
+        <Route path="/costs" element={<CostsAndJobsPage />} />
       </Route>
     </Routes>
   );
