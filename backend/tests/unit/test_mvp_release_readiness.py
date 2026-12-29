@@ -56,6 +56,19 @@ def test_docker_compose_enforces_ram_budget_localhost_binding_and_no_extra_servi
     worker_block = services_section.split("  worker:\n", 1)[1].split("  frontend:\n", 1)[0]
     assert "backend:\n        condition: service_healthy" in worker_block
 
+    # SELinux portability (Fedora/RHEL): host bind mounts carry shared :z relabeling flag
+    host_bind_mounts = re.findall(
+        r"^\s+-\s+(\./[^\s]+)\s*$",
+        services_section,
+        flags=re.MULTILINE,
+    )
+    assert host_bind_mounts, "Expected at least one host bind mount in docker-compose.yml."
+    for mount in host_bind_mounts:
+        mount_opts = mount.split(":")[2].split(",") if mount.count(":") >= 2 else []
+        assert "z" in mount_opts or "Z" in mount_opts, (
+            f"Host bind mount {mount!r} must include SELinux relabeling option ('z' or 'Z')."
+        )
+
 
 def test_release_please_manifest_and_extra_files_are_synchronized() -> None:
     config = json.loads((REPO_ROOT / "release-please-config.json").read_text(encoding="utf-8"))
