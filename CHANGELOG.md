@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.16.2](https://github.com/gauloish/scholia/compare/scholia-v0.16.1...scholia-v0.16.2) (2026-12-29)
+
+
+### Bug Fixes
+
+* **docker:** add selinux shared relabel flag to frontend volume ([8d114a0](https://github.com/gauloish/scholia/commit/8d114a09203eec694aaf470279a8020065a23ad6))
+* **docker:** add selinux shared relabel flag to frontend volume ([#38](https://github.com/gauloish/scholia/issues/38)) ([d3bce24](https://github.com/gauloish/scholia/commit/d3bce24031b5cf2b605c1aff0d9487ff56f81d83))
+
 ## [0.16.1](https://github.com/gauloish/scholia/compare/scholia-v0.16.0...scholia-v0.16.1) (2026-12-28)
 
 
